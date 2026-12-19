@@ -21,11 +21,11 @@ M.Game.loadBegin = function (json) {
     let ext = 1; try { const w1 = new M.World(o.st.seed, o.st.level, o.st.scen, 1), tk1 = new Set(w1.funds.map(f => f.tk)), nw = new M.World(o.st.seed, o.st.level, o.st.scen, 2), add = new Set(nw.funds.filter(f => !tk1.has(f.tk)).map(f => f.gid)); const txt = typeof json === 'string' ? json : JSON.stringify(o.p); const re = /"(\d{3,5})":|"g":(\d{3,5})/g; let m; while ((m = re.exec(txt))) { if (add.has(+(m[1] || m[2]))) { ext = 2; break; } } } catch (e) { ext = 1; }
     o.st.ext = ext;
   } const G = new M.Game(o.st, true); const w = G.w;
-  return { o, G, w, wm: (o.p && o.p.wmods) || [] };
+  return { o, G, w, wm: (o.p && o.p.wmods) || [], ix0: w.PX[w.E_WORLD] /* mondo al giorno 0: serve ai salvataggi senza p.ix0 */ };
 };
 M.Game.loadFinish = function (c) {
   const { o, G, w } = c; if (w.fundEv) w.fundEv.length = 0;
-  G.p = o.p; G.p.opts = G.p.opts || []; G.p.futs = G.p.futs || []; G.p.did = G.p.did || 1; G.corpInit(); G.rng.s = o.rs; G.over = !!o.over; G.log = o.log || [];
+  G.p = o.p; if (!(G.p.ix0 > 0) && c.ix0 > 0) G.p.ix0 = c.ix0; G.p.opts = G.p.opts || []; G.p.futs = G.p.futs || []; G.p.did = G.p.did || 1; G.corpInit(); G.rng.s = o.rs; G.over = !!o.over; G.log = o.log || [];
   const restoreSeries = (g, ser) => { for (let i = 0; i < ser.v.length; i++) { const t = ser.s + i; w.H[g * M.L + (t % M.L)] = ser.v[i]; } w.PX[g] = ser.v[ser.v.length - 1]; w.TI[g] = w.PX[g]; };
   for (const u of o.uf) {
     const f = w.mkFund(u.gid, { kind: u.kind, name: u.name, tk: u.tk, ter: u.ter, rule: u.rule, desc: u.desc, owner: 'player' });

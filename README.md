@@ -1,4 +1,4 @@
-# Mercato Vivo — sorgenti (v3.16.1)
+# Mercato Vivo — sorgenti (v3.33)
 
 Simulatore di mercato e finanza in italiano (HTML singolo, iPhone/iPad/Mac). JavaScript senza librerie.
 
@@ -10,8 +10,8 @@ Simulatore di mercato e finanza in italiano (HTML singolo, iPhone/iPad/Mac). Jav
 
 ## Comandi
     python3 build.py              # costruisce dist/
-    tests/run_all.sh quick        # ~2 minuti
-    tests/run_all.sh full         # ~15-20 minuti (prima di ogni pubblicazione)
+    tests/run_all.sh quick        # ~15 minuti
+    tests/run_all.sh full         # ~35-40 minuti (prima di ogni pubblicazione)
     MODE=full node tests/t1_compat.js --update   # aggiunge alla baseline SOLO le voci nuove (nuovo ext)
 
 ## Regole del progetto

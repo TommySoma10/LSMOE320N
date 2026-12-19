@@ -95,6 +95,7 @@ GP.setupRole = function () {
   if (R.am && !this.st.emp) { this.createAM(this.firmName('Gestioni '), R.am * K, true); }
   if (R.bank) { this.createBank(this.firmName('Banca '), R.bank * K, true, { dig: this.st.bkDig, sm: this.st.bkSm, ct: this.st.bkCt }); }
   if (R.adv) { this.advInit(); if (this.st.emp && this.w.ext >= 18) this.aeInit(); }
+  this.p.ix0 = this.w.PX[this.w.E_WORLD]; /* livello iniziale dell'indice mondiale: base del confronto «mercato» */
   this.p.nw0 = this.nw().total; this.p.peak = this.p.nw0; this.p.nwh.push(Math.round(this.p.nw0));
   this.genOffers();
 };

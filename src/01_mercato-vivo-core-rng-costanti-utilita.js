@@ -138,7 +138,7 @@ M.f = {
   eur: function (x, d) { if (!isFinite(x)) return '–'; const a = Math.abs(x); if (d === undefined) d = a >= 1000 ? 0 : 2; return (x < 0 ? '−' : '') + '€' + (d === 0 ? nf0 : nf2).format(a); },
   big: function (x) { if (!isFinite(x)) return '–'; const a = Math.abs(x), s = x < 0 ? '−' : ''; if (a >= 1e12) return s + '€' + nf2.format(a / 1e12) + ' bln'; if (a >= 1e9) return s + '€' + nf2.format(a / 1e9) + ' mld'; if (a >= 1e6) return s + '€' + nf2.format(a / 1e6) + ' mln'; if (a >= 1e4) return s + '€' + nf1.format(a / 1e3) + ' k'; return s + '€' + nf0.format(a); },
   px: function (x) { if (!isFinite(x)) return '–'; if (x >= 1000) return nf0.format(x); if (x >= 10) return nf2.format(x); if (x >= 1) return nf2.format(x); return new Intl.NumberFormat('it-IT', { minimumFractionDigits: 3, maximumFractionDigits: 4 }).format(x); },
-  pct: function (x, d) { if (!isFinite(x)) return '–'; if (d === undefined) d = 2; const v = x * 100; return (v > 0 ? '+' : v < 0 ? '−' : '') + nfd(d).format(Math.abs(v)) + '%'; },
+  pct: function (x, d) { if (!isFinite(x)) return '–'; if (d === undefined) d = 2; const v = x * 100, s = nfd(d).format(Math.abs(v)); return (+Math.abs(v).toFixed(d) === 0 ? '' : v > 0 ? '+' : '−') + s + '%'; },
   pc: function (x, d) { if (!isFinite(x)) return '–'; if (d === undefined) d = 1; return nfd(d).format(x * 100) + '%'; },
   q: function (x) { const a = Math.abs(x); if (a >= 100) return nf0.format(x); if (a >= 1) return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(x); return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 5 }).format(x); }
 };

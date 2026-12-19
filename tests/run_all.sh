@@ -1,5 +1,5 @@
 #!/bin/bash
-# Uso: tests/run_all.sh [quick|full]   (quick ~ pochi minuti, full ~ 15-20 minuti)
+# Uso: tests/run_all.sh [quick|full]   (quick ~ 15 minuti, full ~ 35-40 minuti)
 cd "$(dirname "$0")/.." || exit 1
 export MODE=${1:-quick}; fail=0
 python3 build.py dist >/dev/null || exit 1
@@ -35,6 +35,7 @@ run "4q3 scaffale interfaccia iPad" python3 tests/t23_ui_scaffale.py dist/Mercat
 run "4r attivita (44 sottosettori)" node tests/t24_attivita.js
 run "4r2 attivita interfaccia" python3 tests/t25_ui_attivita.py
 run "4r3 attivita interfaccia iPad" python3 tests/t25_ui_attivita.py dist/MercatoVivo_iPad.html 820 1180
+run "4s benchmark mercato" node tests/t26_benchmark.js
 run "5 interfaccia iPhone (Compatto)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780
 [ "$MODE" = full ] && run "5b interfaccia iPhone (Esteso)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780 Esteso
 [ "$MODE" = full ] && run "5c interfaccia iPad" python3 tests/t5_ui.py dist/MercatoVivo_iPad.html 820 1180

@@ -5,6 +5,7 @@ const F = M.f;
 let G = null;
 const ui = { exc: -1, tab: 'mer', cls: 's', q: '', sort: 'cap', sec: -1, sub: -1, reg: -1, fz: {}, page: 1, run: false, speed: 1, fin: 'am', sheets: [], lastDay: -1, cloud: null, uid: null, rank: null };
 const cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : 'mut';
+const clzr = (v, d) => Math.abs(v) < .5 * Math.pow(10, -(d + 2)) ? 'mut' : cl(v); /* percentuale mostrata con d decimali: se arrotonda a 0 niente rosso/verde */
 const sgn = (v, d) => `<span class="${cl(v)}">${F.pct(v, d === undefined ? 1 : d)}</span>`;
 const eur = v => F.eur(v);
 const SV = { mer: '<path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/>', por: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"/>', imp: '<path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/>', fin: '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>', sfi: '<path d="M8 4h8v5a4 4 0 01-8 0zM6 5H3v2a3 3 0 003 3M18 5h3v2a3 3 0 01-3 3M12 13v4M8 21h8M10 17h4"/>', men: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>' };
@@ -99,7 +100,7 @@ function assetRow(g, extra) {
   const w = G.w, a = w.A[g]; if (!a) return ''; const dr = dayRet(g); const c = M.cls(g);
   const price = pxStr(g);
   const pos = G.p.pos[g]; const pn = pos ? `<span class="tag ${pos.q < 0 ? 'ins' : 'me'}">${pos.q < 0 ? 'short' : 'in portaf.'}</span>` : '';
-  return `<button class="li" data-asset="${g}"><div class="t"><b>${pn}${esc(a.name)}</b><small>${esc(assetSub(g))}</small></div><div class="p"><b class="num">${price}</b><span class="num" style="font-size:12.5px">${extra !== undefined ? `<span class="mut">${extra}</span> · ` : ''}<span class="${cl(dr)}">${F.pct(dr, extra !== undefined ? 1 : 2)}</span></span></div></button>`;
+  return `<button class="li" data-asset="${g}"><div class="t"><b>${pn}${esc(a.name)}</b><small>${esc(assetSub(g))}</small></div><div class="p"><b class="num">${price}</b><span class="num" style="font-size:12.5px">${extra !== undefined ? `<span class="mut">${extra}</span> · ` : ''}<span class="${clzr(dr, extra !== undefined ? 1 : 2)}">${F.pct(dr, extra !== undefined ? 1 : 2)}</span></span></div></button>`;
 }
 function stockMetric(g, k) {
   const w = G.w; switch (k) {
@@ -200,7 +201,7 @@ function openAsset(g) {
   const w = G.w, c = M.cls(g); const S = { range: 252, side: 'buy', eur: '', otype: '', opx: '' };
   const sh = openSheet(esc(w.A[g].name), sh => {
     const a = w.A[g], pos = G.p.pos[g], P = w.PX[g], dr = dayRet(g), fn = w.fundMap[g]; const watch = G.p.watch.includes(g);
-    let h = (w.isClosed(g) ? `<div class="note" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--line,#8886);border-radius:8px">🔒 ${esc(M.EXCH[w.exch[g]].n)} è chiusa oggi per festività: prezzo fermo e acquisti/vendite sospesi.</div>` : '') + `<div class="row"><div class="sp"><div class="hero num" id="a-px">${pxStr(g)}</div><div class="num ${cl(dr)}" id="a-dr">${F.pct(dr, 2)} oggi</div><div class="note num" id="a-eq" style="margin:0">${eqLine(g)}</div></div><button class="btn ghost sm" data-watch="${g}">${watch ? '★ Preferito' : '☆ Segui'}</button></div>`;
+    let h = (w.isClosed(g) ? `<div class="note" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--line,#8886);border-radius:8px">🔒 ${esc(M.EXCH[w.exch[g]].n)} è chiusa oggi per festività: prezzo fermo e acquisti/vendite sospesi.</div>` : '') + `<div class="row"><div class="sp"><div class="hero num" id="a-px">${pxStr(g)}</div><div class="num ${clzr(dr, 2)}" id="a-dr">${F.pct(dr, 2)} oggi</div><div class="note num" id="a-eq" style="margin:0">${eqLine(g)}</div></div><button class="btn ghost sm" data-watch="${g}">${watch ? '★ Preferito' : '☆ Segui'}</button></div>`;
     h += `<div class="seg" style="margin:12px 0 4px">${[[21, '1M'], [63, '3M'], [126, '6M'], [252, '1A'], [756, '3A'], [1300, 'Max']].map(([n, l]) => `<button data-rng="${n}" class="${S.range === n ? 'on' : ''}">${l}</button>`).join('')}</div><div id="a-ch"></div>`;
     h += '<div class="grid3" style="margin-top:12px">';
     const kv = (k, v) => `<div class="kv"><small>${k}</small><b class="num">${v}</b></div>`;
@@ -265,7 +266,7 @@ function openAsset(g) {
     el.innerHTML = `≈ ${F.q(qty)} unità · spread+impatto ${F.pc(q.half + q.imp, 2)} · commissione ${eur(q.fee)}`;
   }
   sh.autoR = () => sh.render();
-  sh.live = () => { const e = $('#a-px', sh.body); if (e) { const P = w.PX[g], dr = dayRet(g); e.textContent = pxStr(g); const q2 = $('#a-eq', sh.body); if (q2) q2.textContent = eqLine(g); const d = $('#a-dr', sh.body); d.className = 'num ' + cl(dr); d.textContent = F.pct(dr, 2) + ' oggi'; } };
+  sh.live = () => { const e = $('#a-px', sh.body); if (e) { const P = w.PX[g], dr = dayRet(g); e.textContent = pxStr(g); const q2 = $('#a-eq', sh.body); if (q2) q2.textContent = eqLine(g); const d = $('#a-dr', sh.body); d.className = 'num ' + clzr(dr, 2); d.textContent = F.pct(dr, 2) + ' oggi'; } };
   sh.onAct = (t) => {
     const d = t.dataset;
     if (d.foundt !== undefined) { sh.close(); openNewCompany(+d.foundt); return true; }
