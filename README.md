@@ -1,1 +1,60 @@
-# LSMOE320N
+# Mercato Vivo — sorgenti (v3.16.1)
+
+Simulatore di mercato e finanza in italiano (HTML singolo, iPhone/iPad/Mac). JavaScript senza librerie.
+
+## Struttura
+- `src/NN_nome.js` — i moduli, concatenati in ordine alfabetico. Il primo modulo di interfaccia è `50_…interfaccia-parte-a…`; tutto ciò che viene prima è logica pura (testabile in Node).
+- `assets/` — modello HTML (testa e coda), `sw.js` (service worker, `@HASH@` viene sostituito), manifest, icone.
+- `build.py` — produce `dist/`: `MercatoVivo.html`, `_iPad.html`, `_Mac.html`, `Da_caricare_su_GitHub/` e il suo `.zip`. Scrive anche `build/logic.js` e `build/ui.js` per i test.
+- `tests/` — batteria di test (vedi sotto).
+
+## Comandi
+    python3 build.py              # costruisce dist/
+    tests/run_all.sh quick        # ~2 minuti
+    tests/run_all.sh full         # ~15-20 minuti (prima di ogni pubblicazione)
+    MODE=full node tests/t1_compat.js --update   # aggiunge alla baseline SOLO le voci nuove (nuovo ext)
+
+## Regole del progetto
+- Il mondo è deterministico dato il seed: `new M.World(seed, livello, scenario, ext, dimensione)`. Il salvataggio rigioca il mondo: cambiare un mondo esistente rompe le partite salvate.
+- Ogni cambiamento che modifica il mondo (nomi, titoli, prezzi, sequenza casuale) va protetto con `w.ext` (es. `ext >= 37`) e alza il default `st.ext` in `game.js` (cerca `this.st.ext =`). Le partite in corso restano come sono.
+- Livelli di universo (borse, valute, indici): `M.setUniverse(v)` in `exch.js`; il 7 è attivo da ext 36 (ext 37 non cambia l'universo, solo i nomi).
+- `tests/t1_compat.js` verifica che i mondi vecchi non cambino mai (baseline in `tests/baseline_fp.json`).
+- Dimensioni del mercato: Compatto .22 (predefinita), Standard .5, Esteso 1. Ogni borsa ha un minimo di 14 titoli.
+- Nei giochi: tasto Home sempre presente; file HTML singolo + versione iPhone/iPad.
+
+## Pubblicazione (artifact)
+1. `tests/run_all.sh full`  2. `python3 build.py`  3. pubblicare `dist/MercatoVivo.html` come `index.html` dell'artifact
+4. consegnare `Da_caricare_su_GitHub.zip`, `MercatoVivo.html`, `MercatoVivo_iPad.html` e questo zip dei sorgenti.
+
+## Cronologia recente
+v3.8 interfaccia aziende · v3.9 pensioni · v3.10 taratura azioni (ext 33) · v3.11 euro, nuove borse, gestione aziendale (ext 34) · v3.12 nomi fittizi (ext 35) · v3.13 più titoli nelle borse nuove (ext 36, universo 7) · v3.14 nomi veri anche per le borse storiche, nomi arabi in ordine corretto (ext 37) · v3.16 rendimenti di mercato più realistici: volatilità asimmetrica (sale dopo i ribassi), freno ai rialzi estremi, tendenza di lungo periodo più forte sopra la linea (ext 38).
+
+## Limiti noti
+- Mai provato su un iPhone vero (solo Chromium a 360 px e 820 px).
+- Ribasso mediano di un singolo titolo in 10 anni 61-68% (in linea con le stime dei mercati reali, ma verso l'alto). Anni di indice sopra +40%: circa 7% (mediana su 8 seed, indici di tutti i paesi inclusi gli emergenti); sotto -25%: circa 3-4%, ancora un po' pochi.
+- Misura di calibrazione: `node tests/calib.js seed ext anni`.
+- Il file iPad è ricostruito: potrebbe differire di poche righe dal primo (aggiunge solo `class="ipad"`).
+
+- v3.16.1: slider «Numero di obbligazioni» (strategia Titoli di Stato e blocchi Stato/societarie/high yield); richieste istituzionali con quota azionaria nel titolo.
+
+- v3.17: quote iniziali diverse per ETF/fondi di sistema (mondi ext 40) e scelta del valore iniziale della quota nei fondi creati dal giocatore.
+
+- v3.18: criptovalute personali (token con pool di liquidità e stablecoin con riserve), solo mondi ext 40+: src/48_zz_cripto-personali-motore.js, src/81_cripto-personali-ui.js, tests/t6_crypto.js e t7_ui_crypto.py.
+- v3.18.1 (revisione, blocco 1): patrimonio con pool contato una volta sola (R) e monete proprie fuori da equity/esposizione/garanzie lombard; il buco di riserva di una stablecoin collassata resta a carico dell'emittente; domanda dell'offerta iniziale concava nel marketing. Nuovo test tests/t8_cripto_abusi.js.
+- v3.18.2 (revisione, blocchi 2-3): anti-truffa sulla cassa estratta dal pool in 30 giorni (rispetto al massimo del pool); "0.005" letto come decimale; serie salvate a 8 cifre significative (token a prezzo minuscolo, quote da 1 €); sigle dei fondi di sistema indipendenti da quelli del giocatore; ordine dei passi giornalieri salvato (xo); modulo cripto rinumerato 48_zz (stesso ordine di caricamento, build identica). Nuovo test tests/t9_ricarico.js.
+- v3.18.3 (blocco 4 e bilanciamento): niente bollo/custodia né garanzie sulle cripto proprie; domanda delle stablecoin con tetto (prima +8.500.000 € di float in 10 anni a rischio zero); testi e riserva predefinita al 100%; t7 accetta larghezza/altezza (iPad).
+- v3.19: TER modificabile sui fondi esistenti (src/12 GP.fundSetTer, scheda fondo in src/51): minimo del prodotto–2,5%, una modifica ogni 12 mesi, rialzo = uscite una tantum, ribasso = più raccolta per 63 giorni; test t10_ter.js e t11_ui_ter.py.
+- v3.20 (ext 41): obbligazioni societarie del giocatore (src/48_zz_obbligazioni-societarie.js, UI src/82): emissione da una tua società (3/5/7/10 anni, min 500k, max 6 attive), rendimento da leva e tassi, domanda parziale se la cedola è bassa, titolo quotato tra le obbligazioni con prezzo legato a tassi e credito, cedole nel conto economico, rimborso/rifinanziamento, default con conseguenze, riacquisto; test t12_obbligazioni.js, t13_ui_bond.py.
+- v3.20.1: i fondi pensione del giocatore compaiono nei filtri per comparto (GP2.fpStyle, src/21), dedotto dalla quota azionaria.
+- v3.21 (ext 42): mandati più vari per il gestore dipendente (diversifica, fondi sopra soglia, nessun fondo sotto 3 stelle, mantieni aperti N fondi, porta un fondo a un patrimonio; soglie e orizzonti variabili) e per il consulente dipendente (perdi al massimo un cliente, nessun ritardo di contatto, profili diversi, cliente di fascia alta); 17 nuovi profili di cliente (src/20, x:1); test t14_varieta.js.
+- v3.22 (ext 43): ETF a leva e inversi (20 prodotti di sistema in Z7, M.LEVDEF) e fondi/ETF a leva sviluppabili dalla società di gestione (campo f.lev: 2, 3, -1, -2; applicato in stepFund con costo di finanziamento; TER minimo più alto); src/48_zz_leva-e-inversi.js (categoria, filtro catalogo, idoneità del consulente, esclusione dai mandati istituzionali); test t15_leva.js, t16_ui_leva.py.
+- v3.23 (ext 44): ricalibrazione leggera del mercato (rimbalzo di Ripresa mu .040, rischio proprio dei titoli x.94; solo partite nuove); raccolta ridotta e ricambio alto per i fondi a leva del giocatore (src/12); minimo obbligazioni societarie 50.000 € con spese legali proporzionali sotto i 500.000 € (M.pbLegal). Strumenti: tests/calib_w.js, calib_i.js, bal_leva.js.
+- v3.24: richieste su misura dei clienti istituzionali (src/48_zz_richieste-su-misura.js): fondi o ETF che non hai ancora, micro-settori (difesa in testa), materie prime per tema, fasce di allocazione (area, settore, societarie, obbligazioni, materie prime, peso massimo del titolo); proposta aperta ~7 mesi; test t17_richieste.js. Nessun effetto sul mondo (nessun cambio di ext).
+- v3.25 (ext 45): micro-settori ribilanciati alla creazione del mondo (M.pickWordW, SUBMUL in src/02; banche forzate 3 per borsa invece di 5): difesa da ~28 a ~80 titoli, meno banche e servizi IT, più uffici/residenziale/telefonia mobile; test t19_microsettori.js.
+- v3.26 (ext 46): ripartizioni di riferimento GICS/MSCI ACWI per le partite nuove: quote dei settori per numero di società (M.SECW46 in src/01) e dei micro-settori (M.SUBT46, M.pickWordW46, parole di riserva M.FB46 in src/02), banche forzate 1 per borsa; difesa ≈1,9% dei titoli (~11% dell industria); test t20_riferimenti.js.
+- v3.27 (ext 46): mercato ricalibrato per le partite nuove (ancora di trend riferita al livello iniziale reale dell indice, deriva .00037, freni anno-su-anno): su 8 partite x 20 anni rendimento mondo ~7,3%/anno, volatilità ~15,4%, peggior anno ~-34%, anni negativi ~28%.
+- v3.28 (ext 47): compensazione strutturale dei rendimenti per settore (M.SECA47) e regione (M.REGA47) per le partite nuove, ciclo di settore intatto; su 32 partite x 20 anni i settori stanno in media entro circa ±1,5 punti dal mondo (prima fino a ±3,4).
+- v3.29: profili "Idea iniziale dall'algoritmo" rivisti (rango del momentum 12-1 mesi al posto di pesi esponenziali sul rendimento a 1 anno, dividendo limitato e penalità payout per Reddito); nella scelta dei titoli ordine per P/E più basso/più alto; test t21.
+
+- v3.32: 38 nuove attività da fondare o comprare (48 in tutto): ognuna corrisponde a un sottosettore dei titoli quotati (11 settori x 4 = 44 sottosettori tutti coperti). Schermata di fondazione raggruppata per settore e sottosettore. Test: t24, t25.
+- v3.33: abbinamento delle attività ai titoli quotati con dati di mercato: riga «In Borsa» (titoli simili, P/E mediano, dividendo) e i 3 più grandi nella fondazione; bottone «Fonda un'attività simile» nella scheda di ogni azione; il multiplo di valutazione delle società usa per metà la mediana P/E reale del sottosettore (limitata a 0,6–1,6 volte il valore del settore).
