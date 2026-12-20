@@ -36,6 +36,9 @@ run "4r attivita (44 sottosettori)" node tests/t24_attivita.js
 run "4r2 attivita interfaccia" python3 tests/t25_ui_attivita.py
 run "4r3 attivita interfaccia iPad" python3 tests/t25_ui_attivita.py dist/MercatoVivo_iPad.html 820 1180
 run "4s benchmark mercato" node tests/t26_benchmark.js
+run "4t bilancio e analisi delle societa" node tests/t27_bilancio.js
+run "4t2 interfaccia bilancio" python3 tests/t28_ui_bilancio.py
+run "4t3 interfaccia bilancio iPad" python3 tests/t28_ui_bilancio.py dist/MercatoVivo_iPad.html 820 1180
 run "5 interfaccia iPhone (Compatto)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780
 [ "$MODE" = full ] && run "5b interfaccia iPhone (Esteso)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780 Esteso
 [ "$MODE" = full ] && run "5c interfaccia iPad" python3 tests/t5_ui.py dist/MercatoVivo_iPad.html 820 1180

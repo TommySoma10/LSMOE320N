@@ -89,7 +89,7 @@ function coAdvice(c, m) {
 }
 function coPlus(c) {
   const m = c.m || G.companyMetrics(c);
-  return `<h3>Analisi dell'impresa</h3>` + coAcc('pl', 'Conto economico', 'mensile', coPL(c, m)) + coAcc('bs', 'Situazione patrimoniale', F.big(G.companyEquity(c)), coBS(c, m)) + coAcc('mk', 'Mercato e clienti', 'quota ' + F.pc(coMkt(c, m) > 0 ? m.units / coMkt(c, m) : 0, 1), coMarket(c, m)) + coAcc('pe', 'Persone e organizzazione', c.emp + ' dip.', coPeople(c, m)) + coAcc('va', 'Valutazione e rendimento', '', coValue(c, m)) + coAcc('hi', 'Storico', c.hist.length + ' mesi', coHistory(c)) + coAcc('lg', 'Eventi', '', coLog(c)) + coAcc('ad', 'Cosa conviene fare', '', coAdvice(c, m));
+  return `<h3>Analisi dell'impresa</h3>` + coAcc('pl', 'Conto economico', 'mensile', coPL(c, m)) + coAcc('bs', 'Situazione patrimoniale', F.big(G.companyEquity(c)), coBS(c, m)) + coAcc('mk', 'Mercato e clienti', 'quota ' + F.pc(coMkt(c, m) > 0 ? m.units / coMkt(c, m) : 0, 1), coMarket(c, m)) + coAcc('pe', 'Persone e organizzazione', c.emp + ' dip.', coPeople(c, m)) + coAcc('va', 'Valutazione e rendimento', '', coValue(c, m)) + (typeof coAnnualHtml === 'function' ? coAcc('an', 'Bilanci annuali', (c.exs ? c.exs.length : 0) + ' chiusi', coOpen.an ? coAnnualHtml(c) : '') + coAcc('pr', 'Confronto con le quotate', '', coOpen.pr ? coPeersHtml(c) : '') + coAcc('wi', 'Simulatore «e se…?»', '', coOpen.wi ? coWhatIfHtml(c) : '') : '') + coAcc('hi', 'Storico', c.hist.length + ' mesi', coHistory(c)) + coAcc('lg', 'Eventi', '', coLog(c)) + coAcc('ad', 'Cosa conviene fare', '', coAdvice(c, m));
 }
 
 /* ---- posizionamento, qualità e brand scelti dal giocatore ---- */

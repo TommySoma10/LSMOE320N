@@ -102,6 +102,7 @@ function handle(t) {
   if (d.cjdiv !== undefined) { const r = G.ceoDiv(+d.cjdiv); if (r.msg) toast(r.msg, !r.ok); refresh(true); return; }
   if (d.cjteam !== undefined) { const r = G.ceoTeam(d.cjteam); if (!r.ok) toast(r.msg, true); refresh(true); return; }
   if (d.cjacc !== undefined) { const r = G.ceoAccept(+d.cjacc); if (!r.ok) toast(r.msg, true); refresh(true); return; }
+  if (d.grp !== undefined && typeof openGroup === 'function') return openGroup();
   if (d.newco !== undefined) return openNewCompany(); if (d.newfund !== undefined) return openFundWizard();
   if (d.newbond !== undefined) return openBondWizard(+d.newbond); if (d.mgbond !== undefined) return openBondManage(+d.mgbond); if (d.newcry !== undefined) return openCryptoWizard(); if (d.mycry !== undefined) return openMyCrypto(); if (d.mgc !== undefined) return openCryptoManage(+d.mgc);
   if (d.tab) { ui.tab = d.tab; refresh(true); $('#main').scrollTop = 0; return; }
