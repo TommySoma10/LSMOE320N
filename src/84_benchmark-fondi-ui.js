@@ -11,7 +11,13 @@ function bmStatsHtml(gid, bg) {
 }
 function bmFundHtml(gid) {
   const b = G.fundBench(gid); if (!b) return '';
-  return `<h3>Indice di riferimento</h3><div class="card"><label class="f" style="margin-top:0">Confronto con</label>${bmOpts(b.auto ? 0 : b.g, true, b.auto ? b.info.name : '')}<div class="note" style="margin:6px 0 0">${b.auto ? 'Scelta automatica: l\'indice più simile alla composizione del fondo.' : 'Scelto da te.'} Serve a leggere i risultati: non cambia il rating né i clienti.</div>${bmStatsHtml(gid, b.g)}</div>`;
+  return `<h3>Indice di riferimento</h3><div class="card"><label class="f" style="margin-top:0">Confronto con</label>${bmOpts(b.auto ? 0 : b.g, true, b.auto ? b.info.name : '')}<div class="note" style="margin:6px 0 0">${b.auto ? 'Scelta automatica: l\'indice più simile alla composizione del fondo.' : 'Scelto da te.'} ${G.st.ext >= 48 ? '' : 'Serve a leggere i risultati.'}</div>${bmVerdict(gid, b)}${bmStatsHtml(gid, b.g)}</div>`;
+}
+function bmVerdict(gid, b) {
+  const s = G.w.benchStats(gid, b.g, 252); if (!s) return ''; const pt = Math.abs(s.ex * 100).toFixed(1).replace('.', ',');
+  let h = `<div style="margin-top:8px"><b class="${cl(s.ex)}">${Math.abs(s.ex) < .0005 ? 'In linea con l\'indice' : s.ex > 0 ? 'Batti l\'indice di ' + pt + ' punti' : 'Resti sotto l\'indice di ' + pt + ' punti'}</b> <small class="mut">(ultimo anno)</small></div>`;
+  if (G.st.ext >= 48) { const fit = Math.round(G.w.benchFit(G.w.fundMap[gid], b.g) * 100); h += `<div class="note" style="margin:4px 0 0">I clienti giudicano il fondo contro questo indice.${!b.auto && fit < 70 ? ' Coerenza con il fondo ' + fit + '%: un indice poco simile rende meno credibile il sorpasso.' : ''}</div>`; }
+  return h;
 }
 function bmAssetHtml(gid) {
   const b = G.fundBench(gid); if (!b || b.own) return '';

@@ -15,7 +15,7 @@
     ad2.call(this); const px = w.PX[w.E_WORLD]; a.mkhi = Math.max(px, (a.mkhi || px) * (1 - .00015)); const P = clp((1 - px / a.mkhi - .10) / .25, 0, 1); a.pan = P;
     for (const g of a.funds) {
       const d = a.fd[g], f = w.fundMap[g]; if (!d || !f || d.aum <= 0) continue; const dF = (d.flows || 0) - pre[g];
-      if (f.kind === 'm' && dF > 0) { const r = this.hmLag(g); if (r !== null) { const x = dF * clp(1.5 * clp(r - this.hmRef(), -.2, .2), -.35, .35); d.aum = Math.max(0, d.aum + x); d.flows += x; } }
+      if (f.kind === 'm' && dF > 0) { const r = this.hmLag(g); if (r !== null) { const ex = r - (this.bmRef ? this.bmRef(g) : this.hmRef()), x = dF * clp(1.5 * clp(ex, -.2, .2), -.35, .35) * (this.bmAdj ? this.bmAdj(g, ex) : 1); d.aum = Math.max(0, d.aum + x); d.flows += x; } }
       if (P > 0) { const s = d.sa || {}, t = d.aum, k = .0006 * (1 + .8 * (s.ind || 0) / t + .4 * (s.adv || 0) / t - .5 * (s.co || 0) / t), pf = { fp: .1, gs: .2, ul: .25, peq: 0, hdg: .6 }[f.prod]; let sf = pf === undefined ? 1 : pf; const v = this.sri ? this.sri(g) : null; if (v && v >= 5) sf *= 1.3; const red = Math.min(d.aum * .02, d.aum * P * Math.max(.0001, k) * sf); d.aum -= red; d.flows -= red; }
     }
   };

@@ -24,7 +24,7 @@ function coMarket(c, m) {
 }
 function coPeople(c, m) {
   const T = M.CTYPES[c.type], sal = c.emp * T.sal * G.w.cpi;
-  return `<div class="grid3">${kvh(T.en || 'Dipendenti', c.emp)}${kvh('Sedi', c.sites + '/100')}${kvh('Automazione', c.auto + '/5')}${kvh('Costo medio mensile', eur(T.sal * G.w.cpi))}${kvh('Costo del personale', eur(sal))}${kvh('Produttività', F.n0(T.prod * (1 + .22 * c.auto)) + ' ' + T.u + '/dip.')}</div>${c.ceo ? `<div class="note">Amministratore delegato: <b>${esc(c.ceo.n)}</b> · competenza ${Math.round(c.ceo.q)}/100 · compenso ${eur(c.ceo.sal)}/mese · in carica da ${Math.max(0, Math.round((G.w.day - c.ceo.d0) / 21))} mesi.</div>` : `<div class="note">Nessun amministratore delegato: la gestione dipende solo da te.</div>`}`;
+  return `<div class="grid3">${kvh(T.en || 'Dipendenti', c.emp)}${kvh('Sedi', c.sites + '/100')}${kvh('Automazione', c.auto + '/5')}${kvh('Costo medio mensile', eur(T.sal * G.w.cpi))}${kvh('Costo del personale', eur(sal))}${kvh('Produttività', F.n0(T.prod * (1 + .22 * c.auto)) + ' ' + T.u + '/dip.')}</div>${c.ceo ? `<div class="note">Amministratore delegato: <b>${esc(c.ceo.n)}</b> · competenza ${Math.round(c.ceo.q)}/100 · compenso ${eur(c.ceo.sal)}/mese · in carica da ${Math.max(0, Math.round((G.w.day - c.ceo.d0) / 21))} mesi.</div>` : `<div class="note">Nessun amministratore delegato: la gestione dipende solo da te.</div>`}${typeof pplHtml === 'function' ? pplHtml(c) : ''}`;
 }
 function coValue(c, m) {
   const mult = G.companyMult(c), eb = c.ebA || m.ebitda * 12, eq = G.companyEquity(c), inv = c.invested || 0, age = Math.max(1, (G.w.day - c.born) / 252);

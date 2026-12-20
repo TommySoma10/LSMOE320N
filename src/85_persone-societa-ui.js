@@ -1,0 +1,17 @@
+/* ============ Mercato Vivo — persone e organizzazione: interfaccia (v3.36) ============ */
+function pplHtml(c) {
+  if (!G.pplOn || !G.pplOn()) return '';
+  const fx = G.pplFx(c), base = G.pplWhatIf(c, {}), neu = G.pplWhatIf(c, { pay: 1, trb: 0 });
+  const bar = v => `<div style="height:8px;border-radius:4px;background:rgba(0,0,0,.1);margin-top:4px"><div style="height:8px;border-radius:4px;width:${Math.max(2, Math.min(100, v))}%;background:var(--${v < 35 ? 'dn' : v < 50 ? 'mut' : 'up'},#2e7d4f)"></div></div>`;
+  const mood = v => v >= 70 ? 'ottimo' : v >= 55 ? 'buono' : v >= 40 ? 'teso' : v >= 30 ? 'cattivo' : 'critico';
+  let h = `<h3>Clima e competenze</h3><div class="card"><div class="grid3">${kvh('Clima (' + mood(fx.mor) + ')', Math.round(fx.mor) + '/100', fx.mor < 40 ? 'dn' : fx.mor >= 60 ? 'up' : '')}${kvh('Ricambio al mese', F.pc(fx.turn, 1), fx.turn > .025 ? 'dn' : '')}${kvh('Competenze', Math.round(fx.trn) + '/100')}${kvh('Produttività', (fx.pm >= 1 ? '+' : '−') + F.pc(Math.abs(fx.pm - 1), 1), cl(fx.pm - 1))}${kvh('Stipendi', fx.pay === 1 ? 'di mercato' : (fx.pay > 1 ? '+' : '−') + Math.round(Math.abs(fx.pay - 1) * 100) + '% sul mercato')}${kvh('Formazione', fx.trb ? fx.trb + '% della massa salariale' : 'nessuna')}</div>${bar(fx.mor)}`;
+  const gap = base.mor1 - fx.mor; h += `<div class="note" style="margin:6px 0 0">Con le impostazioni attuali il clima tende a <b>${Math.round(base.mor1)}</b>${Math.abs(gap) >= 2 ? (gap > 0 ? ' (in salita)' : ' (in discesa)') : ''}. Il clima si muove piano, mese dopo mese. ${base.m1.util > .95 ? 'Le persone sono sotto pressione: la capacità è tutta usata e questo pesa sul clima. ' : ''}${fx.mor < 32 ? '<b class="dn">Attenzione: sotto 30 per due mesi scatta uno sciopero.</b>' : ''}</div></div>`;
+  const row = (lab, ch, on, act) => { const w = G.pplWhatIf(c, ch), d = w.m1.ebitda - base.m1.ebitda; return `<button class="btn ${on ? '' : 'ghost'} sm" style="flex:1;padding-left:2px;padding-right:2px" data-ppl="${act}">${lab}</button>`; };
+  const pays = [[.9, '−10%'], [1, 'Mercato'], [1.1, '+10%'], [1.2, '+20%']], trs = [0, 1, 2, 3, 4];
+  h += `<h3>Politica salariale</h3><div class="card"><div style="display:flex;gap:6px">${pays.map(([v, l]) => row(l, { pay: v }, Math.abs((c.pay || 1) - v) < .005, 'pay:' + v)).join('')}</div>`;
+  h += `<div class="note" style="margin:8px 0 0">EBITDA mensile a regime: ${pays.map(([v, l]) => { const w = G.pplWhatIf(c, { pay: v }); return l + ' ' + F.big(w.m1.ebitda); }).join(' · ')}.<br>Pagare di più costa subito ma alza clima e produttività e riduce il ricambio; pagare meno risparmia, finché il clima regge.</div></div>`;
+  h += `<h3>Formazione</h3><div class="card"><div style="display:flex;gap:6px">${trs.map(v => row(v + '%', { trb: v }, (c.trb || 0) === v, 'trb:' + v)).join('')}</div>`;
+  h += `<div class="note" style="margin:8px 0 0">EBITDA mensile a regime: ${trs.map(v => { const w = G.pplWhatIf(c, { trb: v }); return v + '% ' + F.big(w.m1.ebitda); }).join(' · ')}.<br>Budget in percentuale della massa salariale. Le competenze arrivano fino a +8% di produttività e crescono in qualche mese: tagliare il budget le fa calare piano.</div></div>`;
+  const dE = base.m1.ebitda - neu.m1.ebitda; h += `<div class="note">Rispetto a stipendi di mercato e nessuna formazione, le scelte attuali valgono <b class="${cl(dE)}">${dE >= 0 ? '+' : '−'}${F.big(Math.abs(dE))}</b> di EBITDA al mese a regime.</div>`;
+  return h;
+}

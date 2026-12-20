@@ -58,6 +58,17 @@
     if (!this.w.benchInfo(+g)) return { ok: false, msg: 'Indice non valido' };
     d.bm = +g; return { ok: true };
   };
+  /* coerenza tra fondo e indice (0-1): sovrapposizione dei pesi con un indice; quota azionaria per «azioni mondo»; quota obbligazionaria per le obbligazioni */
+  W.benchFit = function (f, bg) {
+    if (!f) return 0; const sh = c => { let s = 0; f.mem.forEach((m, i) => { if (M.cls(m) === c) s += f.w[i]; }); return s; };
+    if (bg === this.E_WORLD) return Math.min(1, sh('s') + .5 * sh('e'));
+    if (bg === this.E_BOND) return Math.min(1, sh('b') + .5 * sh('e') * 0);
+    const fi = this.fundMap[bg]; if (!fi) return 0; const wf = new Map(); f.mem.forEach((m, i) => wf.set(m, f.w[i])); let ov = 0; for (let i = 0; i < fi.mem.length; i++) { const a = wf.get(fi.mem[i]); if (a) ov += Math.min(a, fi.w[i]); } return Math.min(1, ov / .6);
+  };
+  /* il giudizio dei clienti (da v3.36, ext 48): chi insegue il rendimento confronta il fondo con il suo indice, non più sempre con le azioni mondo.
+     Un indice poco coerente con il fondo, scelto dal giocatore, rende meno credibile il sorpasso (peso 40-100%). */
+  GP.bmRef = function (g) { if (this.st.ext < 48) return this.hmRef(); const b = this.fundBench(g), r = b ? this.hmLag(b.g) : null; return r === null ? this.hmRef() : r; };
+  GP.bmAdj = function (g, ex) { if (this.st.ext < 48 || !(ex > 0)) return 1; const b = this.fundBench(g); if (!b || b.auto) return 1; return .4 + .6 * this.w.benchFit(this.w.fundMap[g], b.g); };
   const cf0 = GP.createFund;
   GP.createFund = function (spec) {
     const r = cf0.apply(this, arguments);
