@@ -104,6 +104,7 @@ function openCompany(id) {
     if (d.ceof) { msg(G.fireCeo(c)); sh.render(); return true; }
     if (d.ceos) { const k = d.ceos; if (k === 'P') G.ceoSet(c, 'pay', !c.ceo.pay); else if (k[0] === 'S') G.ceoSet(c, 'maxS', c.ceo.maxS + +k.slice(1)); else if (k[0] === 'F') G.ceoSet(c, 'maxF', c.ceo.maxF + +k.slice(1)); sh.render(); return true; }
     if (d.cx) { msg(G.capex(c, d.cx)); return true; }
+    if (d.str) { msg(d.str === 'launch' ? G.strLaunch(c) : d.str === 'drop' ? G.strDrop(c) : G.strRenew(c)); return true; }
     if (d.ppl) { const [k, v] = d.ppl.split(':'); msg(G.pplSet(c, k, +v)); sh.render(); return true; }
     if (d.cset) { const [k, v] = d.cset.split(':'); msg(G.coSet(c, k, +v)); return true; }
     if (d.fa) { const x = pnum($('#amt', sh.body).value); if (!x) { toast('Inserisci un importo', true); return true; } const f = d.fa; msg(f === 'borrow' ? G.borrow(c, x) : f === 'repay' ? G.repay(c, x) : f === 'inject' ? G.injectCo(c, x) : f === 'withdraw' ? G.withdrawCo(c, x) : G.buyback(c, x)); return true; }

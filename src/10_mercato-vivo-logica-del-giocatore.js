@@ -72,7 +72,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 48;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 49;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;

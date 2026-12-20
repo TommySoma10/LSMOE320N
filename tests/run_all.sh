@@ -45,6 +45,9 @@ run "4u3 interfaccia indice fondi iPad" python3 tests/t30_ui_benchmark.py dist/M
 run "4v persone e organizzazione" node tests/t31_persone.js
 run "4v2 interfaccia persone" python3 tests/t32_ui_persone.py
 run "4v3 interfaccia persone iPad" python3 tests/t32_ui_persone.py dist/MercatoVivo_iPad.html 820 1180
+run "4w strategia e prodotti" node tests/t33_strategia.js
+run "4w2 interfaccia strategia" python3 tests/t34_ui_strategia.py
+run "4w3 interfaccia strategia iPad" python3 tests/t34_ui_strategia.py dist/MercatoVivo_iPad.html 820 1180
 run "5 interfaccia iPhone (Compatto)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780
 [ "$MODE" = full ] && run "5b interfaccia iPhone (Esteso)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780 Esteso
 [ "$MODE" = full ] && run "5c interfaccia iPad" python3 tests/t5_ui.py dist/MercatoVivo_iPad.html 820 1180
