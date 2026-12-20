@@ -36,7 +36,7 @@ GP.companyMetrics = function (c) {
   const sal = c.emp * T.sal * cpi * PO.sal * (1 + cxl) * (ev.wage > 0 ? 1.06 : 1) * (c.hrs ? 1.1 : 1) * (PX ? PX.sm : 1), rent = c.sites * T.rent * cpi * PO.rent * (1 - (c.syn || 0)) * (1 + cxl);
   const fo = fr > 0 ? this.frOutlet(c) : null, roy = fo ? fr * fo.rev * (c.frR || .06) / (1 + fr / 60) : 0, frSup = fo ? fr * fo.rev * .012 / (1 + fr / 60) : 0;
   const rev0 = rev; rev += roy;
-  const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0);
+  const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0) + (this.riskPrem ? this.riskPrem(c) * rev0 : 0);
   const ebitda = rev - varc - sal - rent - admin - c.mkt - c.rnd;
   const dep = c.book0 / 60; const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
   return { roy, frSup, fr, cxl, posF, refP, demand, cap, units, util: cap > 0 ? units / cap : 0, rev, varc, sal, rent, admin, ebitda, dep, interest, ebt, tax, net: ebt - tax, cf: ebitda - interest - tax, attract, margin: rev > 0 ? ebitda / rev : 0 };
@@ -102,14 +102,14 @@ GP.companyMonth = function (c) {
   if (r.u() < (this.st.ext >= 34 ? .085 : .06)) {
     const e = r.i(this.st.ext >= 34 ? 11 : 5); const mo = Math.max(5000, m.ebitda);
     if (e === 0) { c.ev.strike = 1; c.lastEv = 'Sciopero: capacità produttiva ridotta del 20% per un mese'; }
-    else if (e === 1) { const cost = Math.round(mo * (.6 + r.u()) / 1000) * 1000 + 8000; c.cash -= cost; c.lastEv = 'Causa legale: pagati ' + M.f.eur(cost); }
+    else if (e === 1) { const cost = this.riskCost(c, Math.round(mo * (.6 + r.u()) / 1000) * 1000 + 8000); c.cash -= cost; c.lastEv = 'Causa legale: pagati ' + M.f.eur(cost); }
     else if (e === 2) { c.ev.viral = 1; c.brand = Math.min(98, c.brand + 8); c.lastEv = 'Recensione virale: domanda in aumento per un mese'; }
     else if (e === 3) { c.ev.sup = 3; c.lastEv = 'Rincaro delle materie prime: costi variabili +12% per 3 mesi'; }
     else if (e === 4) { const g = Math.round(c.emp * T.sal * .8 / 1000) * 1000; c.cash += g; c.lastEv = 'Bando pubblico vinto: contributo di ' + M.f.eur(g); }
     else if (e === 5) { c.ev.rival = c.brand >= 55 ? 2 : 4; c.lastEv = 'Un concorrente apre vicino a te: domanda −10% per ' + c.ev.rival + ' mesi' + (c.brand >= 55 ? ' (il tuo marchio forte limita il danno)' : ''); }
-    else if (e === 6) { const cost = Math.round(Math.max(6000, .02 * m.rev) / 1000) * 1000; c.cash -= cost; c.lastEv = 'Controllo fiscale: regolarizzazioni e consulenti per ' + M.f.eur(cost); }
+    else if (e === 6) { const cost = this.riskCost(c, Math.round(Math.max(6000, .02 * m.rev) / 1000) * 1000); c.cash -= cost; c.lastEv = 'Controllo fiscale: regolarizzazioni e consulenti per ' + M.f.eur(cost); }
     else if (e === 7) { c.ev.wage = 6; c.lastEv = 'Pressione sui salari: stipendi +6% per 6 mesi'; }
-    else if (e === 8) { c.ev.brk = c.auto >= 3 ? 1 : 2; const cost = Math.round(Math.max(4000, .25 * m.ebitda) / 1000) * 1000; c.cash -= cost; c.lastEv = 'Guasto agli impianti: capacità −15% per ' + c.ev.brk + (c.ev.brk > 1 ? ' mesi' : ' mese') + ', riparazione ' + M.f.eur(cost) + (c.auto >= 3 ? ' (l\'automazione ha ridotto i tempi)' : ''); }
+    else if (e === 8) { c.ev.brk = c.auto >= 3 ? 1 : 2; const cost = this.riskCost(c, Math.round(Math.max(4000, .25 * m.ebitda) / 1000) * 1000); c.cash -= cost; c.lastEv = 'Guasto agli impianti: capacità −15% per ' + c.ev.brk + (c.ev.brk > 1 ? ' mesi' : ' mese') + ', riparazione ' + M.f.eur(cost) + (c.auto >= 3 ? ' (l\'automazione ha ridotto i tempi)' : ''); }
     else if (e === 9) { const g = Math.round(Math.max(8000, 1.5 * mo) / 1000) * 1000; c.cash += g; c.lastEv = 'Commessa importante: incassati ' + M.f.eur(g); }
     else { const g = Math.round(Math.max(5000, c.book0 / 12) / 1000) * 1000; c.cash += g; c.lastEv = 'Incentivo per gli investimenti: contributo di ' + M.f.eur(g); }
     (c.log = c.log || []).push({ d: this.w.day, t: c.lastEv }); if (c.log.length > 15) c.log.shift();

@@ -293,7 +293,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.37';
+M.VER = 'v3.38';
 /* ext 47: compensazione strutturale dei rendimenti medi per settore e regione (annua, in punti), misurata su 16 partite x 20 anni.
    Il ciclo di settore (M.sectTr) resta: alcuni settori possono battere gli altri per anni, ma nel lungo periodo non hanno più un vantaggio fisso. */
 M.SECA47 = [-.027, .006, .007, -.016, .031, .016, .026, .012, .021, .026, .025]; /* tec fin san ene cic dif ind mat uti imm tel */
@@ -2899,7 +2899,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 49;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 50;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -3229,7 +3229,7 @@ GP.companyMetrics = function (c) {
   const sal = c.emp * T.sal * cpi * PO.sal * (1 + cxl) * (ev.wage > 0 ? 1.06 : 1) * (c.hrs ? 1.1 : 1) * (PX ? PX.sm : 1), rent = c.sites * T.rent * cpi * PO.rent * (1 - (c.syn || 0)) * (1 + cxl);
   const fo = fr > 0 ? this.frOutlet(c) : null, roy = fo ? fr * fo.rev * (c.frR || .06) / (1 + fr / 60) : 0, frSup = fo ? fr * fo.rev * .012 / (1 + fr / 60) : 0;
   const rev0 = rev; rev += roy;
-  const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0);
+  const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0) + (this.riskPrem ? this.riskPrem(c) * rev0 : 0);
   const ebitda = rev - varc - sal - rent - admin - c.mkt - c.rnd;
   const dep = c.book0 / 60; const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
   return { roy, frSup, fr, cxl, posF, refP, demand, cap, units, util: cap > 0 ? units / cap : 0, rev, varc, sal, rent, admin, ebitda, dep, interest, ebt, tax, net: ebt - tax, cf: ebitda - interest - tax, attract, margin: rev > 0 ? ebitda / rev : 0 };
@@ -3295,14 +3295,14 @@ GP.companyMonth = function (c) {
   if (r.u() < (this.st.ext >= 34 ? .085 : .06)) {
     const e = r.i(this.st.ext >= 34 ? 11 : 5); const mo = Math.max(5000, m.ebitda);
     if (e === 0) { c.ev.strike = 1; c.lastEv = 'Sciopero: capacità produttiva ridotta del 20% per un mese'; }
-    else if (e === 1) { const cost = Math.round(mo * (.6 + r.u()) / 1000) * 1000 + 8000; c.cash -= cost; c.lastEv = 'Causa legale: pagati ' + M.f.eur(cost); }
+    else if (e === 1) { const cost = this.riskCost(c, Math.round(mo * (.6 + r.u()) / 1000) * 1000 + 8000); c.cash -= cost; c.lastEv = 'Causa legale: pagati ' + M.f.eur(cost); }
     else if (e === 2) { c.ev.viral = 1; c.brand = Math.min(98, c.brand + 8); c.lastEv = 'Recensione virale: domanda in aumento per un mese'; }
     else if (e === 3) { c.ev.sup = 3; c.lastEv = 'Rincaro delle materie prime: costi variabili +12% per 3 mesi'; }
     else if (e === 4) { const g = Math.round(c.emp * T.sal * .8 / 1000) * 1000; c.cash += g; c.lastEv = 'Bando pubblico vinto: contributo di ' + M.f.eur(g); }
     else if (e === 5) { c.ev.rival = c.brand >= 55 ? 2 : 4; c.lastEv = 'Un concorrente apre vicino a te: domanda −10% per ' + c.ev.rival + ' mesi' + (c.brand >= 55 ? ' (il tuo marchio forte limita il danno)' : ''); }
-    else if (e === 6) { const cost = Math.round(Math.max(6000, .02 * m.rev) / 1000) * 1000; c.cash -= cost; c.lastEv = 'Controllo fiscale: regolarizzazioni e consulenti per ' + M.f.eur(cost); }
+    else if (e === 6) { const cost = this.riskCost(c, Math.round(Math.max(6000, .02 * m.rev) / 1000) * 1000); c.cash -= cost; c.lastEv = 'Controllo fiscale: regolarizzazioni e consulenti per ' + M.f.eur(cost); }
     else if (e === 7) { c.ev.wage = 6; c.lastEv = 'Pressione sui salari: stipendi +6% per 6 mesi'; }
-    else if (e === 8) { c.ev.brk = c.auto >= 3 ? 1 : 2; const cost = Math.round(Math.max(4000, .25 * m.ebitda) / 1000) * 1000; c.cash -= cost; c.lastEv = 'Guasto agli impianti: capacità −15% per ' + c.ev.brk + (c.ev.brk > 1 ? ' mesi' : ' mese') + ', riparazione ' + M.f.eur(cost) + (c.auto >= 3 ? ' (l\'automazione ha ridotto i tempi)' : ''); }
+    else if (e === 8) { c.ev.brk = c.auto >= 3 ? 1 : 2; const cost = this.riskCost(c, Math.round(Math.max(4000, .25 * m.ebitda) / 1000) * 1000); c.cash -= cost; c.lastEv = 'Guasto agli impianti: capacità −15% per ' + c.ev.brk + (c.ev.brk > 1 ? ' mesi' : ' mese') + ', riparazione ' + M.f.eur(cost) + (c.auto >= 3 ? ' (l\'automazione ha ridotto i tempi)' : ''); }
     else if (e === 9) { const g = Math.round(Math.max(8000, 1.5 * mo) / 1000) * 1000; c.cash += g; c.lastEv = 'Commessa importante: incassati ' + M.f.eur(g); }
     else { const g = Math.round(Math.max(5000, c.book0 / 12) / 1000) * 1000; c.cash += g; c.lastEv = 'Incentivo per gli investimenti: contributo di ' + M.f.eur(g); }
     (c.log = c.log || []).push({ d: this.w.day, t: c.lastEv }); if (c.log.length > 15) c.log.shift();
@@ -10038,6 +10038,52 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   const mo1 = GP.amMonth2;
   GP.amMonth2 = function () { mo1.call(this); if (this.instOn() && this.instMonthX) this.instMonthX(); };
 })();
+/* ============ Mercato Vivo — rischi e protezione delle società (v3.38, ext 50) ============
+   Stato nella società (salvato con p): ins (assicurazione 0-2), insSv (risparmi cumulati grazie alla polizza), insPd (premi cumulati).
+   - L'assicurazione costa un premio mensile sui ricavi e rimborsa una parte dei danni degli eventi con un costo (cause legali, controlli fiscali, guasti).
+   - Scheda dei rischi: liquidità, debito, concentrazione, organizzazione, protezione; prove di stress su domanda, costi, tassi e fermo produttivo.
+   Nessun RNG: gli eventi accadono come prima, cambia solo quanto costano. Con ext < 50 non cambia niente. */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp, INS = [{ n: 'Nessuna', p: 0, cov: 0 }, { n: 'Base', p: .004, cov: .5 }, { n: 'Completa', p: .009, cov: .8 }];
+  M.RISK_INS = INS;
+  GP.riskOn = function () { return this.st.ext >= 50; };
+  GP.riskPrem = function (c) { return this.riskOn() ? INS[clp(c.ins || 0, 0, 2)].p : 0; };
+  GP.riskCost = function (c, cost) {
+    if (!this.riskOn() || !c.ins) return cost; const k = INS[clp(c.ins, 0, 2)].cov, net = Math.round(cost * (1 - k) / 1000) * 1000; c.insSv = (c.insSv || 0) + (cost - net); return net;
+  };
+  GP.riskSet = function (c, v) { if (!this.riskOn()) return { ok: false, msg: 'Non disponibile in questa partita' }; v = +v; if (!(v === 0 || v === 1 || v === 2)) return { ok: false, msg: 'Polizza non valida' }; c.ins = v; this.refreshCompany(c); this.dirty = true; return { ok: true }; };
+  /* premi pagati: si contano nel mese (solo statistica, i soldi escono già dalle spese amministrative) */
+  const cm0 = GP.companyMonth;
+  GP.companyMonth = function (c) {
+    if (this.riskOn() && c.ins) { const m = c.m || this.companyMetrics(c); c.insPd = (c.insPd || 0) + INS[clp(c.ins, 0, 2)].p * (m.rev - (m.roy || 0)); }
+    return cm0.apply(this, arguments);
+  };
+  const cl = (x, a, b) => clp((x - a) / (b - a), 0, 1);
+  /* prove di stress: ogni scenario ricalcola i conti mensili della società con l'ipotesi indicata (puro) */
+  GP.riskStress = function (c) {
+    const base = this.companyMetrics(c), D = c.debt || 0, pol = (n, ch, extra) => { const m = this.companyMetrics(Object.assign({}, c, ch)); const dI = extra || 0; return { n, ebitda: m.ebitda - 0, net: m.net - dI * (1 - .24), cf: m.cf - dI * (1 - .24) }; };
+    const sc = [
+      Object.assign(pol('Domanda −20%', { shock: c.shock * .8 }), {}),
+      pol('Costi +12% (materie prime e salari)', { ev: Object.assign({}, c.ev, { sup: 1, wage: 1 }) }),
+      pol('Tassi +3 punti', {}, Math.max(0, D - (c.bd || 0)) * .03 / 12),
+      pol('Fermo produttivo (sciopero e guasto)', { ev: Object.assign({}, c.ev, { strike: 1, brk: 1 }) })
+    ];
+    const worst = sc.reduce((a, x) => x.cf < a.cf ? x : a, sc[0]); const burn = z => z.cf < 0 ? c.cash / -z.cf : null;
+    sc.forEach(z => { z.runway = burn(z); }); return { base, sc, worst };
+  };
+  /* punteggio di rischio 0-100 (più alto = più rischioso) con le componenti */
+  GP.riskScore = function (c) {
+    const m = c.m || this.companyMetrics(c), eb12 = Math.max(1, m.ebitda * 12), costs = Math.max(1, m.varc + m.sal + m.rent + m.admin + c.mkt + c.rnd);
+    const run = m.cf < 0 ? c.cash / -m.cf : null, cov = c.cash / costs;
+    const liq = run !== null ? 100 * (1 - cl(run, 0, 18)) : 100 * (1 - cl(cov, 0, 2.5)) * .6;
+    const lev = m.ebitda <= 0 ? (c.debt > 0 ? 100 : 20) : 100 * cl((c.debt || 0) / eb12, .5, 5);
+    const conc = 100 * (1 - cl(((c.ln || 0) + Math.min(c.sites, 4) + (c.fr > 0 ? 1 : 0)), 1, 6));
+    const org = Math.max(100 * cl(55 - (c.mor === undefined ? 55 : c.mor), -10, 25), (this.strAge ? 100 * cl(this.strAge(c), 24, 72) * .7 : 0), 100 * cl(m.util, .9, 1.1) * .5);
+    const prot = [70, 35, 10][clp(c.ins || 0, 0, 2)];
+    const comp = [['Liquidità', liq, .3], ['Debito', lev, .25], ['Concentrazione', conc, .15], ['Organizzazione', org, .15], ['Protezione', prot, .15]];
+    const tot = comp.reduce((a, x) => a + x[1] * x[2], 0); return { tot, comp: comp.map(x => ({ n: x[0], v: x[1] })), run, cov };
+  };
+})();
 /* ============ Mercato Vivo — strategia e prodotti delle società (v3.37, ext 49) ============
    Stato nella società (salvato con p): ln (linee di prodotto aggiuntive, 0-3), rnw (giorno dell'ultimo rinnovo di gamma; assente = fondazione).
    - Linee aggiuntive: allargano il mercato raggiungibile con rendimenti decrescenti, riducono la volatilità della domanda, ma costano
@@ -10538,6 +10584,7 @@ function openCompany(id) {
     if (d.ceof) { msg(G.fireCeo(c)); sh.render(); return true; }
     if (d.ceos) { const k = d.ceos; if (k === 'P') G.ceoSet(c, 'pay', !c.ceo.pay); else if (k[0] === 'S') G.ceoSet(c, 'maxS', c.ceo.maxS + +k.slice(1)); else if (k[0] === 'F') G.ceoSet(c, 'maxF', c.ceo.maxF + +k.slice(1)); sh.render(); return true; }
     if (d.cx) { msg(G.capex(c, d.cx)); return true; }
+    if (d.risk !== undefined) { msg(G.riskSet(c, d.risk)); return true; }
     if (d.str) { msg(d.str === 'launch' ? G.strLaunch(c) : d.str === 'drop' ? G.strDrop(c) : G.strRenew(c)); return true; }
     if (d.ppl) { const [k, v] = d.ppl.split(':'); msg(G.pplSet(c, k, +v)); sh.render(); return true; }
     if (d.cset) { const [k, v] = d.cset.split(':'); msg(G.coSet(c, k, +v)); return true; }
@@ -10983,7 +11030,7 @@ function coAdvice(c, m) {
 }
 function coPlus(c) {
   const m = c.m || G.companyMetrics(c);
-  return `<h3>Analisi dell'impresa</h3>` + coAcc('pl', 'Conto economico', 'mensile', coPL(c, m)) + coAcc('bs', 'Situazione patrimoniale', F.big(G.companyEquity(c)), coBS(c, m)) + coAcc('mk', 'Mercato e clienti', 'quota ' + F.pc(coMkt(c, m) > 0 ? m.units / coMkt(c, m) : 0, 1), coMarket(c, m)) + coAcc('pe', 'Persone e organizzazione', c.emp + ' dip.', coPeople(c, m)) + (typeof strHtml === 'function' && G.strOn && G.strOn() ? coAcc('sp', 'Strategia e prodotti', (1 + G.strFx(c).ln) + (G.strFx(c).ln ? ' linee' : ' linea'), coOpen.sp ? strHtml(c) : '') : '') + coAcc('va', 'Valutazione e rendimento', '', coValue(c, m)) + (typeof coAnnualHtml === 'function' ? coAcc('an', 'Bilanci annuali', (c.exs ? c.exs.length : 0) + ' chiusi', coOpen.an ? coAnnualHtml(c) : '') + coAcc('pr', 'Confronto con le quotate', '', coOpen.pr ? coPeersHtml(c) : '') + coAcc('wi', 'Simulatore «e se…?»', '', coOpen.wi ? coWhatIfHtml(c) : '') : '') + coAcc('hi', 'Storico', c.hist.length + ' mesi', coHistory(c)) + coAcc('lg', 'Eventi', '', coLog(c)) + coAcc('ad', 'Cosa conviene fare', '', coAdvice(c, m));
+  return `<h3>Analisi dell'impresa</h3>` + coAcc('pl', 'Conto economico', 'mensile', coPL(c, m)) + coAcc('bs', 'Situazione patrimoniale', F.big(G.companyEquity(c)), coBS(c, m)) + coAcc('mk', 'Mercato e clienti', 'quota ' + F.pc(coMkt(c, m) > 0 ? m.units / coMkt(c, m) : 0, 1), coMarket(c, m)) + coAcc('pe', 'Persone e organizzazione', c.emp + ' dip.', coPeople(c, m)) + (typeof strHtml === 'function' && G.strOn && G.strOn() ? coAcc('sp', 'Strategia e prodotti', (1 + G.strFx(c).ln) + (G.strFx(c).ln ? ' linee' : ' linea'), coOpen.sp ? strHtml(c) : '') : '') + (typeof riskHtml === 'function' && G.riskOn && G.riskOn() ? coAcc('rk', 'Rischi e protezione', coOpen.rk ? (G.riskScore(c).tot < 35 ? 'basso' : G.riskScore(c).tot < 60 ? 'medio' : 'alto') : '', coOpen.rk ? riskHtml(c) : '') : '') + coAcc('va', 'Valutazione e rendimento', '', coValue(c, m)) + (typeof coAnnualHtml === 'function' ? coAcc('an', 'Bilanci annuali', (c.exs ? c.exs.length : 0) + ' chiusi', coOpen.an ? coAnnualHtml(c) : '') + coAcc('pr', 'Confronto con le quotate', '', coOpen.pr ? coPeersHtml(c) : '') + coAcc('wi', 'Simulatore «e se…?»', '', coOpen.wi ? coWhatIfHtml(c) : '') : '') + coAcc('hi', 'Storico', c.hist.length + ' mesi', coHistory(c)) + coAcc('lg', 'Eventi', '', coLog(c)) + coAcc('ad', 'Cosa conviene fare', '', coAdvice(c, m));
 }
 
 /* ---- posizionamento, qualità e brand scelti dal giocatore ---- */
@@ -14245,6 +14292,22 @@ function strHtml(c) {
   if (fx.ln > 0) h += line('Chiudi l\'ultima linea', G.strWhatIf(c, { ln: fx.ln - 1 }), '<button class="btn ghost sm" data-str="drop">Chiudi</button>', 'niente rimborso: l\'investimento fatto resta');
   const can = fx.age >= 12; h += line('Rinnovo di gamma', G.strWhatIf(c, { renew: 1 }), `<button class="btn ${can ? '' : 'ghost'} sm" data-str="renew">Rinnova · ${F.big(G.strRenewCost(c))}</button>`, can ? 'azzera l\'età della gamma, qualità +3 e marchio +2' : 'rinnovata da poco');
   return h + `</div><div class="note">Dopo 3 anni senza rinnovare la gamma la domanda cala fino al 15%. Le linee aggiuntive rendono sempre meno (la quarta vale molto meno della seconda) e ognuna costa ogni mese in complessità. I costi di sviluppo si ammortizzano in 5 anni.</div>`;
+}
+/* ============ Mercato Vivo — rischi e protezione: interfaccia (v3.38) ============ */
+function riskHtml(c) {
+  if (!G.riskOn || !G.riskOn()) return '<div class="note">Non disponibile in questa partita.</div>';
+  const R = G.riskScore(c), S = G.riskStress(c), lab = v => v < 25 ? 'basso' : v < 45 ? 'contenuto' : v < 65 ? 'medio' : 'alto', cc = v => v < 35 ? 'up' : v < 60 ? '' : 'dn';
+  const bar = v => `<div style="height:7px;border-radius:4px;background:rgba(0,0,0,.1);margin-top:3px"><div style="height:7px;border-radius:4px;width:${Math.max(3, Math.round(v))}%;background:${v < 35 ? '#2e7d4f' : v < 60 ? '#b8860b' : '#b23b32'}"></div></div>`;
+  let h = `<div class="row"><span class="sp"><small class="mut">RISCHIO COMPLESSIVO</small><div class="big ${cc(R.tot)}">${Math.round(R.tot)}/100 · ${lab(R.tot)}</div></span></div>${bar(R.tot)}`;
+  h += `<div class="card" style="margin-top:10px">${R.comp.map(x => `<div style="padding:5px 0"><div class="row"><span class="sp">${x.n}</span><b class="num ${cc(x.v)}">${lab(x.v)}</b></div>${bar(x.v)}</div>`).join('')}</div>`;
+  h += `<div class="note">${R.run !== null ? 'Con il flusso di cassa di oggi la cassa dura <b>' + (R.run < 1 ? 'meno di un mese' : Math.round(R.run) + ' mesi') + '</b>.' : 'Il flusso di cassa è positivo.'} La cassa copre ${F.n1(R.cov)} mesi di costi.</div>`;
+  const cur = c.ins || 0; h += `<h3>Assicurazione</h3><div class="card"><div style="display:flex;gap:6px">${M.RISK_INS.map((x, i) => `<button class="btn ${cur === i ? '' : 'ghost'} sm" style="flex:1;padding-left:2px;padding-right:2px" data-risk="${i}">${x.n}</button>`).join('')}</div>`;
+  h += `<div class="note" style="margin:8px 0 0">${M.RISK_INS.map((x, i) => i === 0 ? 'Nessuna: nessun costo, i danni li paghi tutti tu' : x.n + ': premio ' + F.pc(x.p, 1) + ' dei ricavi al mese, rimborsa il ' + Math.round(x.cov * 100) + '% di cause legali, controlli fiscali e guasti').join('.<br>')}.<br>Premi pagati finora <b>${F.big(c.insPd || 0)}</b> · danni evitati <b>${F.big(c.insSv || 0)}</b>.</div></div>`;
+  h += `<h3>Prove di stress</h3><div class="card"><div class="row" style="padding:0 0 4px"><small class="mut sp">Al mese</small><small class="mut" style="min-width:68px;text-align:right">EBITDA</small><small class="mut" style="min-width:88px;text-align:right">Cassa dura</small></div>` +
+    `<div class="row" style="padding:5px 0"><span class="sp">Oggi</span><span class="num" style="min-width:68px;text-align:right">${F.big(S.base.ebitda)}</span><span class="num" style="min-width:88px;text-align:right">${S.base.cf < 0 ? Math.round(c.cash / -S.base.cf) + ' mesi' : 'illimitata'}</span></div>` +
+    S.sc.map(z => `<div class="row" style="padding:5px 0"><span class="sp">${z.n}</span><span class="num ${cl(z.ebitda)}" style="min-width:68px;text-align:right">${F.big(z.ebitda)}</span><span class="num ${z.runway !== null && z.runway < 6 ? 'dn' : ''}" style="min-width:88px;text-align:right">${z.runway === null ? 'illimitata' : z.runway < 1 ? '< 1 mese' : Math.round(z.runway) + ' mesi'}</span></div>`).join('') + '</div>';
+  const adv = []; if (R.run !== null && R.run < 6) adv.push('La cassa è corta: versa capitale, riduci i costi o chiedi un prestito prima che serva.'); if (S.worst.runway !== null && S.worst.runway < 4) adv.push('Nello scenario «' + S.worst.n.toLowerCase() + '» resti senza cassa in pochi mesi: costruisci una riserva.'); if (R.comp[1].v > 60) adv.push('Il debito è alto rispetto all\'EBITDA: rimborsa o aumenta i margini.'); if (R.comp[2].v > 65) adv.push('Dipendi da un solo prodotto e pochi punti vendita: una linea o una sede in più diversificano.'); if (!c.ins && R.tot > 45) adv.push('Senza assicurazione ogni causa o guasto pesa per intero.');
+  return h + (adv.length ? `<div class="note"><b>Cosa conviene fare</b>${adv.map(x => '<br>• ' + x).join('')}</div>` : '');
 }
 </script><script>requestAnimationFrame(function(){setTimeout(function(){var s=document.createElement('script');s.textContent=document.getElementById('mvsrc').textContent;document.body.appendChild(s)},40)})</script>
 </body></html>
