@@ -7,7 +7,7 @@ const mk = ext => { const G = new M.Game({ seed: 7, level: 2, ext, cap: 100000, 
 { const { G, cs } = mk(50); G.advance(40); const c = cs[0]; const a = G.companyMetrics(c), f = G.riskPrem; G.riskPrem = () => 0; const b = G.companyMetrics(c); G.riskPrem = f; ok(near(a.admin, b.admin, 1e-12) && near(a.ebitda, b.ebitda, 1e-12), 'senza polizza i conti non cambiano'); }
 // premio e rimborso
 { const { G, cs } = mk(50); G.advance(40); const c = cs[0], a0 = G.companyMetrics(c); ok(G.riskSet(c, 1).ok, 'polizza base'); const a1 = G.companyMetrics(c); ok(G.riskSet(c, 2).ok, 'polizza completa'); const a2 = G.companyMetrics(c);
-  ok(a1.admin > a0.admin && a2.admin > a1.admin && near(a2.admin - a0.admin, .009 * (a2.rev - (a2.roy || 0)), 1e-6), 'premio proporzionale ai ricavi'); ok(!G.riskSet(c, 5).ok, 'polizza non valida');
+  ok(a1.admin > a0.admin && a2.admin > a1.admin && near(a2.admin - a0.admin, .0018 * (a2.rev - (a2.roy || 0)), 1e-6), 'premio proporzionale ai ricavi'); ok(!G.riskSet(c, 5).ok, 'polizza non valida');
   c.ins = 0; ok(G.riskCost(c, 100000) === 100000, 'senza polizza nessun rimborso'); c.ins = 1; ok(G.riskCost(c, 100000) === 50000, 'base: 50%'); c.ins = 2; ok(G.riskCost(c, 100000) === 20000, 'completa: 80%'); ok(c.insSv === 130000, 'danni evitati ' + c.insSv); }
 // l'assicurazione non cambia gli eventi (RNG identico), solo i costi
 { const a = mk(50), b = mk(50); G2 = null; for (const c of b.cs) b.G.riskSet(c, 2); a.G.advance(21 * 36); b.G.advance(21 * 36); ok(a.G.rng.s === b.G.rng.s, 'stesso flusso casuale con e senza polizza');

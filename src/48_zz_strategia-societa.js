@@ -2,15 +2,15 @@
    Stato nella società (salvato con p): ln (linee di prodotto aggiuntive, 0-3), rnw (giorno dell'ultimo rinnovo di gamma; assente = fondazione).
    - Linee aggiuntive: allargano il mercato raggiungibile con rendimenti decrescenti, riducono la volatilità della domanda, ma costano
      (sviluppo capitalizzato + complessità ogni mese) e diluiscono un po' l'attrattività.
-   - Ciclo di vita: dopo 3 anni senza rinnovare la gamma la domanda cala fino al −15%; rinnovarla costa, alza qualità e marca una tantum.
-   Nessun RNG. Con ext < 49 non cambia niente. Nessuna linea e gamma fresca (o con meno di 3 anni) = conti identici a prima. */
+   - Ciclo di vita: dopo 2 anni senza rinnovare la gamma la domanda cala fino al −20%; rinnovarla costa, alza qualità e marca una tantum.
+   Nessun RNG. Con ext < 49 non cambia niente. Nessuna linea e gamma fresca (o con meno di 2 anni) = conti identici a prima. */
 (function () {
-  const GP = M.Game.prototype, clp = M.clamp, MS = [0, .16, .28, .36], MAXL = 3, GRACE = 36;
+  const GP = M.Game.prototype, clp = M.clamp, MS = [0, .22, .38, .48], MAXL = 3, GRACE = 24;
   GP.strOn = function () { return this.st.ext >= 49; };
   GP.strAge = function (c) { return Math.max(0, (this.w.day - (c.rnw === undefined ? c.born : c.rnw)) / 21); };
   GP.strFx = function (c) {
     if (!this.strOn()) return null; const ln = clp(c.ln || 0, 0, MAXL), age = this.strAge(c);
-    return { ln, age, ms: 1 + MS[ln], at: 1 - .025 * ln, lc: 1 - Math.min(.15, Math.max(0, age - GRACE) * .0015), cx: .012 * ln, vol: 1 / Math.sqrt(1 + .5 * ln) };
+    return { ln, age, ms: 1 + MS[ln], at: 1 - .015 * ln, lc: 1 - Math.min(.2, Math.max(0, age - GRACE) * .003), cx: .008 * ln, vol: 1 / Math.sqrt(1 + .5 * ln) };
   };
   const cm0 = GP.companyMonth;
   GP.companyMonth = function (c) {
@@ -18,8 +18,8 @@
     if (!this.strOn() || !this.p.companies.includes(c)) return;
     if (c.ln > 0 && c.shock !== s0) c.shock = clp(1 + (c.shock - 1) * this.strFx(c).vol, .85, 1.15); /* la diversificazione smorza la variabilità della domanda (nessun nuovo numero casuale) */
   };
-  GP.strLaunchCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(15000 * this.w.cpi, 1.5 * m.rev) / 1000) * 1000; };
-  GP.strRenewCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(8000 * this.w.cpi, 1.0 * m.rev) / 1000) * 1000; };
+  GP.strLaunchCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(15000 * this.w.cpi, 0.9 * m.rev) / 1000) * 1000; };
+  GP.strRenewCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(6000 * this.w.cpi, .5 * m.rev) / 1000) * 1000; };
   const spend = (g, c, cost) => { c.cash -= cost; c.book += cost; c.book0 += cost; g.refreshCompany(c); g.dirty = true; };
   GP.strLaunch = function (c) {
     if (!this.strOn()) return { ok: false, msg: 'Non disponibile in questa partita' }; if ((c.ln || 0) >= MAXL) return { ok: false, msg: 'Hai già il massimo di linee di prodotto' };

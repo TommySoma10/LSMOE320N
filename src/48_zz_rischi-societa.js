@@ -4,7 +4,7 @@
    - Scheda dei rischi: liquidità, debito, concentrazione, organizzazione, protezione; prove di stress su domanda, costi, tassi e fermo produttivo.
    Nessun RNG: gli eventi accadono come prima, cambia solo quanto costano. Con ext < 50 non cambia niente. */
 (function () {
-  const GP = M.Game.prototype, clp = M.clamp, INS = [{ n: 'Nessuna', p: 0, cov: 0 }, { n: 'Base', p: .004, cov: .5 }, { n: 'Completa', p: .009, cov: .8 }];
+  const GP = M.Game.prototype, clp = M.clamp, INS = [{ n: 'Nessuna', p: 0, cov: 0 }, { n: 'Base', p: .001, cov: .5 }, { n: 'Completa', p: .0018, cov: .8 }];
   M.RISK_INS = INS;
   GP.riskOn = function () { return this.st.ext >= 50; };
   GP.riskPrem = function (c) { return this.riskOn() ? INS[clp(c.ins || 0, 0, 2)].p : 0; };

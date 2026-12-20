@@ -11,7 +11,7 @@ function pplHtml(c) {
   h += `<h3>Politica salariale</h3><div class="card"><div style="display:flex;gap:6px">${pays.map(([v, l]) => row(l, { pay: v }, Math.abs((c.pay || 1) - v) < .005, 'pay:' + v)).join('')}</div>`;
   h += `<div class="note" style="margin:8px 0 0">EBITDA mensile a regime: ${pays.map(([v, l]) => { const w = G.pplWhatIf(c, { pay: v }); return l + ' ' + F.big(w.m1.ebitda); }).join(' · ')}.<br>Pagare di più costa subito ma alza clima e produttività e riduce il ricambio; pagare meno risparmia, finché il clima regge.</div></div>`;
   h += `<h3>Formazione</h3><div class="card"><div style="display:flex;gap:6px">${trs.map(v => row(v + '%', { trb: v }, (c.trb || 0) === v, 'trb:' + v)).join('')}</div>`;
-  h += `<div class="note" style="margin:8px 0 0">EBITDA mensile a regime: ${trs.map(v => { const w = G.pplWhatIf(c, { trb: v }); return v + '% ' + F.big(w.m1.ebitda); }).join(' · ')}.<br>Budget in percentuale della massa salariale. Le competenze arrivano fino a +8% di produttività e crescono in qualche mese: tagliare il budget le fa calare piano.</div></div>`;
+  h += `<div class="note" style="margin:8px 0 0">EBITDA mensile a regime: ${trs.map(v => { const w = G.pplWhatIf(c, { trb: v }); return v + '% ' + F.big(w.m1.ebitda); }).join(' · ')}.<br>Budget in percentuale della massa salariale. Le competenze arrivano fino a +5% di produttività e crescono in qualche mese: tagliare il budget le fa calare piano.</div></div>`;
   const dE = base.m1.ebitda - neu.m1.ebitda; h += `<div class="note">Rispetto a stipendi di mercato e nessuna formazione, le scelte attuali valgono <b class="${cl(dE)}">${dE >= 0 ? '+' : '−'}${F.big(Math.abs(dE))}</b> di EBITDA al mese a regime.</div>`;
   return h;
 }
