@@ -63,7 +63,7 @@
   };
   /* ---- 3. gestori concorrenti: scelta dell'indice ---- */
   M.RBMK = [['Azioni mondo', 1, 0, 0], ['80% azioni, 20% obbligazioni', .8, .2, 0], ['60% azioni, 40% obbligazioni', .6, .4, 0], ['40% azioni, 60% obbligazioni', .4, .6, 0], ['20% azioni, 80% obbligazioni', .2, .8, 0], ['Obbligazioni governative', 0, 1, 0], ['Liquidità e obbligazioni brevi', 0, .3, 0], ['Oro', 0, 0, 1]];
-  GP.rbOn = function () { return this.st.ext >= 51 && this.rivOn(); };
+  GP.rvbOn = function () { return this.st.ext >= 51 && this.rivOn(); };
   const rb0 = GP.amRivBench;
   GP.amRivBench = function (R) {
     if (R.bk === undefined || !M.RBMK[R.bk]) return rb0.call(this, R); const b = M.RBMK[R.bk], parts = [[b[1], 'azioni mondo'], [b[2], 'obbligazioni governative'], [b[3], 'oro']].filter(x => x[0] > 0);
@@ -78,7 +78,7 @@
   };
   const rm = GP.amRivMonth;
   GP.amRivMonth = function () {
-    const a = this.p.am, p0 = a && a.rvp ? { e: a.rvp.e, b: a.rvp.b, g: a.rvp.g } : null; rm.apply(this, arguments); if (!this.rbOn() || !a.riv || !p0 || !(p0.e > 0) || !a.rvp) return;
+    const a = this.p.am, p0 = a && a.rvp ? { e: a.rvp.e, b: a.rvp.b, g: a.rvp.g } : null; rm.apply(this, arguments); if (!this.rvbOn() || !a.riv || !p0 || !(p0.e > 0) || !a.rvp) return;
     const H = a.rvh || (a.rvh = []); H.push([a.rvp.e / p0.e - 1, a.rvp.b / p0.b - 1, a.rvp.g / p0.g - 1].map(x => +x.toFixed(6))); if (H.length > 13) H.shift(); let nw = 0;
     for (const R of a.riv) {
       if (!R.navh || R.navh.length < 8 || H.length < 7) continue; const bad = (R.rel || 0) < -.04 && R.eth < .62, wait = R.bkd === undefined ? 0 : bad ? 252 : 504;

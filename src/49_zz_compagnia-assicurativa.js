@@ -151,7 +151,7 @@
     if (I.mo % 12 === 0) for (const k of LK) { const x = I.L[k]; x.ly = x.y[0] > 0 ? x.y[1] / x.y[0] : undefined; x.y = [0, 0]; }
     // sotto il capitale richiesto la vigilanza blocca la crescita; se dura, commissaria la compagnia
     const s2 = this.insSol(I), eq = this.insEq(I); if (s2 < 1) { I.low++; if (I.low === 1) this.say(I.name + ' è sotto il capitale richiesto (' + Math.round(s2 * 100) + '%): versa capitale, cedi rischi ai riassicuratori o riduci le azioni entro 6 mesi', 'dn'); } else I.low = 0;
-    if (eq <= 0 || I.low >= 6 && s2 < .85 || I.low >= 12) { I.failed = true; I.fd = w.day; this.say('La compagnia ' + I.name + ' è in liquidazione: il capitale è azzerato, i clienti passano a un\'altra compagnia', 'dn'); }
+    if (eq <= 0 || I.low >= 6 && s2 < .85 || I.low >= 12) { I.failed = true; I.fd = w.day; I.left = Math.max(0, eq) * .5; this.p.cash += I.left; this.say('La compagnia ' + I.name + ' è in liquidazione, i clienti passano a un\'altra compagnia: ' + (I.left > 1 ? 'dal capitale rimasto recuperi ' + eur(I.left) : 'il capitale è azzerato'), 'dn'); }
     this.dirty = true;
   };
   /* ---------- direttore generale automatico ---------- */

@@ -1,10 +1,19 @@
 #!/bin/bash
-# Uso: tests/run_all.sh [quick|full]   (quick ~ 15 minuti, full ~ 35-40 minuti)
+# Uso: tests/run_all.sh [quick|full]
+# Le prove non dipendono l'una dall'altra: ne girano più insieme (JOBS, di norma 3 su 4 processori) e ogni risultato esce intero quando la prova finisce.
+# JOBS=1 le esegue una dopo l'altra. ONLY='assicuraz|rischi' limita alle prove con quel nome. I log restano nella cartella indicata in fondo.
 cd "$(dirname "$0")/.." || exit 1
-export MODE=${1:-quick}; fail=0
+export MODE=${1:-quick}; JOBS=${JOBS:-3}; OUT=$(mktemp -d); n=0
 python3 build.py dist >/dev/null || exit 1
-run(){ echo "== $1"; shift; "$@" || fail=1; }
+run(){
+  local t="$1"; shift
+  if [ -n "$ONLY" ] && ! [[ "$t" =~ $ONLY ]]; then return; fi
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
+  n=$((n+1)); local f="$OUT/$(printf %03d $n)"
+  ( s=$SECONDS; "$@" >"$f.log" 2>&1; r=$?; echo $r >"$f.rc"; e=""; [ $r = 0 ] || e=" ERRORE $r"; printf '%s\n' "== $t ($((SECONDS-s)) s)$e" "$(cat "$f.log")" ) &
+}
 run "1 compatibilità mondi" node tests/t1_compat.js
+run "1b nomi doppi" node tests/t45_nomi.js
 run "2 mondo" node tests/t2_world.js
 run "3 stabilità e calibrazione" node tests/t3_long.js
 run "4 giocatore casuale" node tests/t4_fuzz.js
@@ -51,7 +60,23 @@ run "4w3 interfaccia strategia iPad" python3 tests/t34_ui_strategia.py dist/Merc
 run "4x rischi e protezione" node tests/t35_rischi.js
 run "4x2 interfaccia rischi" python3 tests/t36_ui_rischi.py
 run "4x3 interfaccia rischi iPad" python3 tests/t36_ui_rischi.py dist/MercatoVivo_iPad.html 820 1180
+run "4y titoli realistici, perdite e fallimenti" node tests/t37_titoli_realistici.js
+run "4z richieste dei risparmiatori e fondo monetario" node tests/t38_risparmiatori.js
+run "4z2 interfaccia risparmiatori" python3 tests/t39_ui_risparmiatori.py
+run "4z3 interfaccia risparmiatori iPad" python3 tests/t39_ui_risparmiatori.py dist/MercatoVivo_iPad.html 820 1180
+run "6 computer intelligente" node tests/t40_computer_intelligente.js
+run "6b interfaccia consigli" python3 tests/t41_ui_consigli.py
+run "6b2 interfaccia consigli iPad" python3 tests/t41_ui_consigli.py dist/MercatoVivo_iPad.html 820 1180
+run "6c correzioni: periodi, formazione, linee" node tests/t42_correzioni.js
+run "6d compagnia assicurativa" node tests/t44_assicurazione.js
+run "6d2 interfaccia assicurazione" python3 tests/t43_ui_assicurazione.py
+run "6d3 interfaccia assicurazione iPad" python3 tests/t43_ui_assicurazione.py dist/MercatoVivo_iPad.html 820 1180 dark
 run "5 interfaccia iPhone (Compatto)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780
 [ "$MODE" = full ] && run "5b interfaccia iPhone (Esteso)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780 Esteso
 [ "$MODE" = full ] && run "5c interfaccia iPad" python3 tests/t5_ui.py dist/MercatoVivo_iPad.html 820 1180
-echo; [ $fail = 0 ] && echo "TUTTO OK ($MODE)" || echo "ERRORI ($MODE)"; exit $fail
+wait; fail=0; tot=0
+for f in "$OUT"/*.rc; do tot=$((tot+1)); [ "$(cat "$f")" = 0 ] || fail=1; done
+[ "$tot" = "$n" ] && [ "$n" -gt 0 ] || fail=1
+echo; echo "Log in $OUT"
+if [ $fail = 0 ]; then echo "TUTTO OK ($MODE, $tot prove)"; else echo "ERRORI ($MODE, $tot prove)"; fi
+exit $fail
