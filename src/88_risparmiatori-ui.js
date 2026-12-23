@@ -5,8 +5,8 @@ const rtRow = (n, sub, h, act) => `<div style="padding:8px 0;border-bottom:1px s
 const rtEx = x => Math.abs(x) < .01 ? 'in linea con il mercato negli ultimi 6 mesi' : `<span class="num ${cl(x)}">${F.pct(x, 0)}</span> sul mercato in 6 mesi`;
 function rtReqHtml(q) {
   const wk = Math.max(1, Math.ceil((q.exp - G.w.day) / 5)), f = q.g !== undefined && q.g >= 0 ? G.w.fundMap[q.g] : null, pg = Math.min(1, q.got / q.size);
-  let h = `<div class="card acc"><div class="note" style="margin:0"><b>${esc(q.by)}</b> cercano ${q.k === 'e' ? 'un <b>ETF</b>' : 'un <b>fondo comune</b>'} su <b>«${esc(M.rtName(q))}»</b> con costo fino allo <b>${F.n2(q.ter)}%</b>. Domanda stimata <b>${F.big(q.size)}</b>.</div>`;
-  if (q.end) return h + `<div class="note" style="margin:6px 0 0">${q.end === 'servita' ? 'Richiesta soddisfatta: tutto raccolto.' : q.end === 'chiusa' ? 'Chiusa: raccolti ' + F.big(q.got) + '.' : 'Persa: l\'ha raccolta un concorrente.'}</div></div>`;
+  let h = `<div class="card acc"><div class="note" style="margin:0"><b>${esc(q.by)}</b> cercano ${q.k === 'e' ? 'un <b>ETF</b>' : 'un <b>fondo comune</b>'} su <b>«${esc(M.rtName(q))}»</b> con costo fino <b>${M.pcA(q.ter)}</b>. Domanda stimata <b>${F.big(q.size)}</b>.</div>`;
+  if (q.end) return h + `<div class="note" style="margin:6px 0 0">${q.end === 'servita' ? 'Richiesta soddisfatta: tutto raccolto.' : q.end === 'chiusa' ? 'Chiusa: raccolti ' + F.big(q.got) + '.' : 'Persa: l\'ha raccolta ' + esc(q.to || 'un concorrente') + '.'}</div></div>`;
   if (f) h += `<div class="note" style="margin:6px 0 4px">Risponde <b>${esc(f.name)}</b>: arrivati ${F.big(q.got)} su ${F.big(q.size)}. Più stelle ha il fondo, più in fretta arriva il resto.</div>${rtBar(pg * 100)}<div class="note" style="margin:6px 0 0;font-size:12px">Si chiude tra ${wk} settimane.</div>`;
   else {
     const near = G.p.am.funds.map(g => [g, G.rtWhy(g, q), G.rtShare(G.w.fundMap[g], q)]).filter(x => x[2] >= .25).sort((a, b) => b[2] - a[2])[0];

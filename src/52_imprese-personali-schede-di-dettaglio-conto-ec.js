@@ -74,22 +74,21 @@ function coLog(c) {
   return `<div class="card list" style="padding:2px 12px">${rows.map(x => `<div class="li"><div class="t"><b style="font-weight:600">${esc(x.t)}</b><small>${esc(G.w.dates[x.d] || '')}</small></div></div>`).join('')}</div>`;
 }
 function coAdvice(c, m) {
-  const A = [], T = M.CTYPES[c.type], pr = c.price / m.refP - 1, eb = c.ebA || m.ebitda * 12;
-  if (m.util > .98) A.push('Domanda sopra la capacità: ogni nuovo dipendente o l\'automazione trasforma clienti persi in ricavi.');
-  if (m.util < .55) A.push('Capacità sfruttata poco: prima di assumere, spingi il marketing o ribassa un po\' il prezzo.');
-  if (pr > .15) A.push('Prezzo oltre il 15% sopra il mercato: la domanda scende rapidamente.');
+  const A = [], T = M.CTYPES[c.type], eb = c.ebA || m.ebitda * 12;
   if (c.cash < 0) A.push('Cassa negativa: gli interessi sullo scoperto sono alti, rimedia subito.');
   else if (m.cf < 0 && c.cash / -m.cf < 6) A.push('Il flusso di cassa è negativo e la cassa basta per meno di 6 mesi.');
-  if (eb > 0 && c.debt > 4 * eb) A.push('Il debito supera 4 volte l\'EBITDA: rimborsane una parte con la cassa in eccesso.');
-  if (c.cash > Math.max(3 * (m.rev - m.ebitda), 50000) && c.debt > 0) A.push('Hai molta cassa e un debito aperto: rimborsare riduce gli interessi.');
+  if (eb > 0 && c.debt > 4 * eb) A.push('Il debito supera 4 volte l\'EBITDA: rimborsane una parte appena puoi.');
+  if (m.util < .55) A.push('Capacità sfruttata poco: prima di assumere spingi il marketing o ribassa un po\' il prezzo.');
   if (c.quality < 45 && c.rnd < .02 * T.mkt * T.refP / 100) A.push('La qualità è bassa e la ricerca quasi ferma: aumentare la ricerca la migliora lentamente.');
   if (!c.ceo && c.sites > 2) A.push('Con più sedi serve un amministratore delegato che ti aiuti nella gestione.');
-  if (!A.length) A.push('Nessun problema evidente: continua a monitorare prezzo, capacità e cassa.');
-  return `<div class="card">${A.map(x => `<div class="note" style="margin:6px 0">• ${x}</div>`).join('')}</div>`;
+  const B = G.coBest(c).slice(0, 6), aut = c.ceo && c.ceo.aut; let h = A.length ? `<div class="card">${A.map(x => `<div class="note" style="margin:6px 0">• ${x}</div>`).join('')}</div>` : '';
+  if (!B.length) return h + `<div class="card"><div class="note" style="margin:6px 0">Nessuna mossa migliora i conti in modo chiaro: la società è già ben regolata. Continua a seguire prezzo, capacità e cassa.</div></div>`;
+  h += `<div class="card" style="padding:4px 12px">${B.map(x => `<div class="row" style="gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)"><div class="sp" style="min-width:0"><b>${esc(x.t)}</b><div class="note" style="margin:2px 0 0">${esc(x.d)}.${x.cost > 0 ? ' Costa ' + eur(x.cost) + ', rientro in circa ' + Math.max(1, Math.round(x.pb)) + ' mesi.' : ''}${x.ok ? '' : ' <span class="dn">La cassa non basta.</span>'}</div></div><div style="text-align:right"><b class="num up" style="white-space:nowrap">+${eur(x.gain)}</b><div class="note" style="margin:0 0 4px">al mese</div><button class="btn ghost sm" data-cad="${x.k}" data-c="${c.id}" ${x.ok ? '' : 'disabled'}>Fallo</button></div></div>`).join('')}</div>`;
+  return h + `<div class="note">Stime fatte con i conti di oggi, una mossa alla volta e prima delle tasse: gli effetti non si sommano.${aut ? ' Il tuo AD autonomo decide già da solo: se cambi tu, può correggere il mese dopo.' : ''}</div>`;
 }
 function coPlus(c) {
   const m = c.m || G.companyMetrics(c);
-  return `<h3>Analisi dell'impresa</h3>` + coAcc('pl', 'Conto economico', 'mensile', coPL(c, m)) + coAcc('bs', 'Situazione patrimoniale', F.big(G.companyEquity(c)), coBS(c, m)) + coAcc('mk', 'Mercato e clienti', 'quota ' + F.pc(coMkt(c, m) > 0 ? m.units / coMkt(c, m) : 0, 1), coMarket(c, m)) + coAcc('pe', 'Persone e organizzazione', c.emp + ' dip.', coPeople(c, m)) + (typeof strHtml === 'function' && G.strOn && G.strOn() ? coAcc('sp', 'Strategia e prodotti', (1 + G.strFx(c).ln) + (G.strFx(c).ln ? ' linee' : ' linea'), coOpen.sp ? strHtml(c) : '') : '') + (typeof riskHtml === 'function' && G.riskOn && G.riskOn() ? coAcc('rk', 'Rischi e protezione', coOpen.rk ? (G.riskScore(c).tot < 35 ? 'basso' : G.riskScore(c).tot < 60 ? 'medio' : 'alto') : '', coOpen.rk ? riskHtml(c) : '') : '') + coAcc('va', 'Valutazione e rendimento', '', coValue(c, m)) + (typeof coAnnualHtml === 'function' ? coAcc('an', 'Bilanci annuali', (c.exs ? c.exs.length : 0) + ' chiusi', coOpen.an ? coAnnualHtml(c) : '') + coAcc('pr', 'Confronto con le quotate', '', coOpen.pr ? coPeersHtml(c) : '') + coAcc('wi', 'Simulatore «e se…?»', '', coOpen.wi ? coWhatIfHtml(c) : '') : '') + coAcc('hi', 'Storico', c.hist.length + ' mesi', coHistory(c)) + coAcc('lg', 'Eventi', '', coLog(c)) + coAcc('ad', 'Cosa conviene fare', '', coAdvice(c, m));
+  return `<h3>Analisi dell'impresa</h3>` + coAcc('pl', 'Conto economico', 'mensile', coPL(c, m)) + coAcc('bs', 'Situazione patrimoniale', F.big(G.companyEquity(c)), coBS(c, m)) + coAcc('mk', 'Mercato e clienti', 'quota ' + F.pc(coMkt(c, m) > 0 ? m.units / coMkt(c, m) : 0, 1), coMarket(c, m)) + coAcc('pe', 'Persone e organizzazione', c.emp + ' dip.', coPeople(c, m)) + (typeof strHtml === 'function' && G.strOn && G.strOn() ? coAcc('sp', 'Strategia e prodotti', (1 + G.strFx(c).ln) + (G.strFx(c).ln ? ' linee' : ' linea'), coOpen.sp ? strHtml(c) : '') : '') + (typeof riskHtml === 'function' && G.riskOn && G.riskOn() ? coAcc('rk', 'Rischi e protezione', coOpen.rk ? (G.riskScore(c).tot < 35 ? 'basso' : G.riskScore(c).tot < 60 ? 'medio' : 'alto') : '', coOpen.rk ? riskHtml(c) : '') : '') + coAcc('va', 'Valutazione e rendimento', '', coValue(c, m)) + (typeof coAnnualHtml === 'function' ? coAcc('an', 'Bilanci annuali', (c.exs ? c.exs.length : 0) + ' chiusi', coOpen.an ? coAnnualHtml(c) : '') + coAcc('pr', 'Confronto con le quotate', '', coOpen.pr ? coPeersHtml(c) : '') + coAcc('wi', 'Simulatore «e se…?»', '', coOpen.wi ? coWhatIfHtml(c) : '') : '') + coAcc('hi', 'Storico', c.hist.length + ' mesi', coHistory(c)) + coAcc('lg', 'Eventi', '', coLog(c)) + coAcc('ad', 'Cosa conviene fare', '', coOpen.ad ? coAdvice(c, m) : '');
 }
 
 /* ---- posizionamento, qualità e brand scelti dal giocatore ---- */
@@ -211,4 +210,7 @@ function openResidence() {
   });
   sh.onAct = t => { const d = t.dataset; if (d.rsc) { const r = G.setRes(d.rsc); if (r.ok) { toast('Residenza fiscale: ' + d.rsc); sh.render(); refresh(true); } return true; } return false; };
 }
-
+document.addEventListener('click', e => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-cad]') : null; if (!t || t.disabled || typeof G === 'undefined' || !G) return; const c = G.p.companies.find(x => x.id === +t.dataset.c); if (!c) return;
+  e.preventDefault(); const r = G.coDo(c, t.dataset.cad); toast(r.msg, !r.ok); const s = topSheet(); if (s) s.render(); refresh(true);
+});

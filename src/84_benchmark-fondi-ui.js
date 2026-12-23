@@ -26,7 +26,7 @@ function bmAssetHtml(gid) {
 function bmRivHtml(R) {
   const x = G.amRivBench(R); if (!x) return '';
   const nm = x.parts.map(p => F.pc(p[0], 0) + ' ' + p[1]).join(' + ');
-  return `<div class="card"><small class="mut">INDICE DI RIFERIMENTO DEL GESTORE</small><div style="margin-top:4px"><b>${nm}${x.cash > .005 ? ' + ' + F.pc(x.cash, 0) + ' liquidità' : ''}</b></div><div class="note" style="margin:6px 0 0">Rendimento rispetto all'indice (12 mesi): <b class="num ${cl(R.rel || 0)}">${R.rel === undefined ? '—' : F.pct(R.rel, 1)}</b></div></div>`;
+  return `<div class="card"><small class="mut">INDICE DI RIFERIMENTO DEL GESTORE</small><div style="margin-top:4px"><b>${nm}${x.cash > .005 ? ' + ' + F.pc(x.cash, 0) + ' liquidità' : ''}</b></div>${x.why ? `<div class="note" style="margin:4px 0 0">${x.why === 'facile' ? 'Indice più facile da battere del suo portafoglio: i clienti attenti ne tengono conto.' : x.why === 'ambizioso' ? 'Ha scelto un indice difficile da battere.' : 'Scelto perché è il più simile al suo portafoglio.'} Scostamento annuo ${F.pc(x.te || 0, 1)}.</div>` : ''}<div class="note" style="margin:6px 0 0">Rendimento rispetto all'indice (12 mesi): <b class="num ${cl(R.rel || 0)}">${R.rel === undefined ? '—' : F.pct(R.rel, 1)}</b></div></div>`;
 }
 function bmBind(sh, gid) {
   const e = $('#bmsel', sh.body); if (!e) return;

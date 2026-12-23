@@ -45,6 +45,7 @@
       eq: 50 + 90 * clp(m12 - .05, -.25, .25) - 25 * P, mix: 52 + 40 * clp(m12 - .04, -.2, .2), bond: 34 + 5.5 * y10 + 8 * P - 30 * clp(m12 - .05, -.2, .2), mon: 22 + 13 * y1 + 35 * P, gld: 46 + 110 * clp(gd, -.2, .2) + 25 * P, rea: 62 - 5 * y10 + 50 * clp(m12 - .05, -.2, .2) };
     S.c = {}; for (const k in C) S.c[k] = +clp(C[k], 5, 97).toFixed(2); S.h = h; S.x = x; S.d = w.day; S.fm = {};
   };
+  M.pcA = v => (v < 1 ? 'allo ' : v < 2 ? 'all\'' : 'al ') + M.f.n2(v) + '%'; M.pcDi = v => (v < 1 ? 'dello ' : v < 2 ? 'dell\'' : 'del ') + M.f.n2(v) + '%'; // articolo giusto davanti al numero
   M.rtWord = v => v >= 75 ? 'molto alta' : v >= 60 ? 'alta' : v >= 40 ? 'normale' : v >= 25 ? 'bassa' : 'molto bassa';
   GP.rtFund = function (g) { // calore e moltiplicatore della raccolta di un fondo
     const S = this.rtS(), f = this.w.fundMap[g]; if (!f || !S.h) return null; const X = this.instFund(f), cat = f.mon ? 'mon' : X.cat && S.c[X.cat] !== undefined ? X.cat : X.s >= .5 ? 'eq' : X.b >= .5 ? 'bond' : 'mix'; let s = 0, t = 0; for (const k in X.subw) { s += X.subw[k] * S.h[k]; t += X.subw[k]; }
@@ -73,10 +74,10 @@
       q = { t: 'sub', s: k >> 2, b: k & 3, r: -1, k: u(3) < .72 ? 'm' : 'e', heat: S.h[k] }; if (u(6) < .4) { const rg = Math.floor(u(7) * M.REG.length); q.r = rg; if (w.fltCount(M.rtRule(q)) < 8) q.r = -1; } if (w.fltCount(M.rtRule(q)) < 5) return null; q.ter = q.k === 'e' ? [.35, .45, .6][Math.floor(u(4) * 3)] : [1.1, 1.4, 1.7][Math.floor(u(4) * 3)]; (S.rc || (S.rc = [])).push(k); if (S.rc.length > 7) S.rc.shift();
     }
     const m = this.rtBase() * 126 * (.45 + .75 * u(8)) * (.6 + q.heat / 125) * (q.r >= 0 ? .8 : 1) * (q.t === 'mon' ? 1.3 : 1); q.size = Math.max(4e5, Math.round(m / 1e5) * 1e5); q.id = S.nid++; q.by = FROM[Math.floor(u(9) * FROM.length) % FROM.length]; q.got = 0; q.d0 = w.day; q.exp = w.day + 168; q.heat = Math.round(q.heat); S.rq.unshift(q);
-    this.say(q.by + ' cercano ' + (q.k === 'e' ? 'un ETF' : 'un fondo comune') + ' su «' + M.rtName(q) + '» con costo fino allo ' + M.f.n2(q.ter) + '%: domanda stimata ' + M.f.big(q.size), 'up'); return q;
+    this.say(q.by + ' cercano ' + (q.k === 'e' ? 'un ETF' : 'un fondo comune') + ' su «' + M.rtName(q) + '» con costo fino ' + M.pcA(q.ter) + ': domanda stimata ' + M.f.big(q.size), 'up'); return q;
   };
   GP.rtDay = function (pre) {
-    const a = this.p.am, w = this.w, S = this.rtS(); if (!S.h || w.day - S.d >= 21) { this.rtHeat(); this.monCheck(); for (const q of S.rq) if (!q.end && w.day >= q.exp) { q.end = q.got > 0 ? 'chiusa' : 'persa'; q.dE = w.day; if (!q.got) { S.ls++; this.say('La richiesta di ' + (q.k === 'e' ? 'un ETF' : 'un fondo') + ' su «' + M.rtName(q) + '» è stata raccolta da un concorrente', 'mid'); } } S.rq = S.rq.filter(q => !q.end || w.day - q.dE < 126).slice(0, 12); this.rtNew(); }
+    const a = this.p.am, w = this.w, S = this.rtS(); if (!S.h || w.day - S.d >= 21) { this.rtHeat(); this.monCheck(); for (const q of S.rq) if (!q.end && w.day >= q.exp) { q.end = q.got > 0 ? 'chiusa' : 'persa'; q.dE = w.day; if (!q.got) { S.ls++; q.to = this.rtLost ? this.rtLost(q) : ''; this.say('La richiesta di ' + (q.k === 'e' ? 'un ETF' : 'un fondo') + ' su «' + M.rtName(q) + '» è stata raccolta da ' + (q.to || 'un concorrente'), 'mid'); } } S.rq = S.rq.filter(q => !q.end || w.day - q.dE < 126).slice(0, 12); this.rtNew(); }
     for (const g of a.funds) {
       const d = a.fd[g], f = w.fundMap[g]; if (!d || !f) continue; if (S.fm[g] === undefined || w.day % 5 === 0) { const R = this.rtFund(g); S.fm[g] = R ? R.mult : 1; }
       const dF = (d.flows || 0) - (pre[g] === undefined ? d.flows || 0 : pre[g]); let x = 0; if (dF > 0) x = dF * (S.fm[g] - 1); else if (S.fm[g] < .6) x = -d.aum * .00025 * (.6 - S.fm[g]) / .6;

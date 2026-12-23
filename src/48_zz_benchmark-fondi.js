@@ -16,9 +16,9 @@
   };
   W.benchInfo = function (g) { return this.benchList().find(x => x.g === g) || null; };
   /* benchmark automatico: indice replicato, oppure quello con la sovrapposizione maggiore (pesi in comune) */
-  W.benchAuto = function (f) {
+  W.benchAuto = function (f, fresh) { // fresh: calcolo puro, senza leggere né scrivere la memoria
     if (!f) return this.E_WORLD;
-    const C = this._bmA || (this._bmA = new Map()), h = C.get(f.gid); if (h && this.day - h.d < 126) return h.g;
+    const C = this._bmA || (this._bmA = new Map()), h = fresh ? null : C.get(f.gid); if (h && this.day - h.d < 126) return h.g;
     let best = -1;
     if (f.tix !== undefined && f.tix >= 0 && this.fundMap[f.tix]) best = f.tix;
     else {
@@ -29,7 +29,7 @@
       if (bs < .2) best = tot > 0 && bonds / tot > .6 ? this.E_BOND : this.E_WORLD;
     }
     if (best === f.gid) best = this.E_WORLD;
-    C.set(f.gid, { g: best, d: this.day }); return best;
+    if (!fresh) C.set(f.gid, { g: best, d: this.day }); return best;
   };
   /* statistiche del fondo contro il suo benchmark su una finestra di n giorni (dalla prima data in cui entrambi hanno un prezzo) */
   W.benchStats = function (gid, bg, n) {
@@ -60,8 +60,11 @@
     const w = this.w, f = w.fundMap[gid]; if (!f) return null;
     const a = this.p.am, d = a && a.fd && a.fd[gid], ch = d && d.bm;
     if (ch > 0 && w.benchInfo(ch)) return { g: ch, auto: false, own: !!d, info: w.benchInfo(ch) };
-    const g = w.benchAuto(f); return { g, auto: true, own: !!d, info: w.benchInfo(g) || { g, name: w.A[g] ? w.A[g].name : '', sub: '' } };
+    const g = d ? (f.bma ? f.bma[0] : w.benchAuto(f, true)) : w.benchAuto(f); return { g, auto: true, own: !!d, info: w.benchInfo(g) || { g, name: w.A[g] ? w.A[g].name : '', sub: '' } };
   };
+  /* l'indice automatico dei fondi del giocatore si aggiorna ogni sei mesi, solo quando passa il tempo, e si salva: aprire una scheda o ricaricare non lo cambia */
+  const ad0 = GP.amDay;
+  GP.amDay = function () { const a = this.p.am, w = this.w; if (a) for (const g of a.funds) { const f = w.fundMap[g]; if (f && (!f.bma || w.day - f.bma[1] >= 126)) f.bma = [w.benchAuto(f, true), w.day]; } return ad0.apply(this, arguments); };
   GP.setFundBench = function (gid, g) {
     const a = this.p.am, d = a && a.fd && a.fd[gid]; if (!d) return { ok: false, msg: 'Prodotto non trovato' };
     if (g === null || g === undefined || g === '' || +g === 0) { delete d.bm; return { ok: true }; }
