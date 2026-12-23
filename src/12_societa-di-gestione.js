@@ -34,7 +34,7 @@ GP.createFund = function (spec) { // spec: kind, name, tk, ter, perf, seed, rule
   const gid = this.allocGid(M.RANGE.U[0], M.RANGE.U[1]); if (gid < 0) return { ok: false, msg: 'Nessuno slot libero' };
   if (spec.wmanual && !spec.wmanual.length) return { ok: false, msg: 'Aggiungi almeno un titolo al portafoglio' }; if (spec.wmanual) { const bad = spec.wmanual.find(x => !this.w.A[x.g] || (this.w.fundMap[x.g] && (this.w.fundMap[x.g].owner === 'player' || this.w.fundMap[x.g].closed))); if (bad) return { ok: false, msg: 'Un titolo scelto non è disponibile' }; }
   const rule = JSON.parse(JSON.stringify(spec.rule)); delete rule.tilt;
-  const f = w.mkFund(gid, { kind: spec.kind, name, tk, ter: M.clamp(Math.max(spec.ter, this.terMin(spec.kind, spec.kind === 'e' ? 'etf' : spec.prod, spec.repl, lev)), .05, 2.5), rule, desc: spec.desc || '', owner: 'player' }); if (lev) f.lev = lev;
+  const f = w.mkFund(gid, { kind: spec.kind, name, tk, ter: M.clamp(Math.max(spec.ter, this.terMin(spec.kind, spec.kind === 'e' ? 'etf' : spec.prod, spec.repl, lev, M.monSpec(spec))), .05, 2.5), rule, desc: spec.desc || '', owner: 'player' }); if (lev) f.lev = lev; if (M.monSpec(spec)) f.mon = 1;
   if (spec.wmanual && spec.wmanual.length) { const tot = spec.wmanual.reduce((s, x) => s + x.w, 0) + (spec.cashW || 0); f.manual = true; f.mem = spec.wmanual.map(x => x.g); f.w = Float64Array.from(spec.wmanual.map(x => x.w / tot)); f.cashW = (spec.cashW || 0) / tot; f.rule = this.manualRule(spec.wmanual, f.cashW); }
   if (spec.repl && spec.tix !== undefined && w.fundMap[spec.tix]) { f.repl = spec.repl; f.tix = spec.tix; if (spec.repl === 'S') f.cp = w.alive[spec.cp] ? spec.cp : w.pickBank(new M.Rng(gid + 7), -1); }
   if (spec.blk) f.blk = JSON.parse(JSON.stringify(spec.blk));
@@ -51,7 +51,7 @@ GP.closeFund = function (gid) {
 };
 /* modifica del TER di un fondo esistente: una volta ogni 12 mesi, tra il minimo del prodotto e 2,5%; vale da subito, la storia della quota non cambia */
 M.TER_WAIT = 252;
-GP.terRange = function (gid) { const f = this.w.fundMap[gid]; if (!f) return null; return { min: this.terMin(f.kind, f.kind === 'e' ? 'etf' : f.prod, f.repl, f.lev), max: 2.5 }; };
+GP.terRange = function (gid) { const f = this.w.fundMap[gid]; if (!f) return null; return { min: this.terMin(f.kind, f.kind === 'e' ? 'etf' : f.prod, f.repl, f.lev, f.mon), max: 2.5 }; };
 GP.terWait = function (gid) { const f = this.w.fundMap[gid]; return f && f.terD !== undefined ? Math.max(0, f.terD + M.TER_WAIT - this.w.day) : 0; };
 GP.fundSetTer = function (gid, ter) {
   const a = this.p.am, d = a && a.fd[gid], f = this.w.fundMap[gid]; if (!d || !f || f.closed) return { ok: false, msg: 'Prodotto non disponibile' };
