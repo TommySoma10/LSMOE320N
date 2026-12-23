@@ -37,6 +37,25 @@
     const m0 = this.companyMetrics(c), c2 = Object.assign({}, c, ch || {}); if (ch && ch.renew) { c2.rnw = this.w.day; c2.quality = Math.min(98, c.quality + 3); c2.brand = Math.min(98, c.brand + 2); }
     return { m0, m1: this.companyMetrics(c2), fx0: this.strFx(c), fx1: this.strFx(c2) };
   };
+  /* personale che rende di più con l'offerta di oggi (pura): la capacità che pareggia la domanda, se conviene rispetto a quella attuale */
+  GP.strBest = function (c) {
+    const m = this.companyMetrics(c); let b = { emp: c.emp, m }; if (!(m.cap > 0)) return b; const z = Object.assign({}, c), e0 = c.emp * m.demand / m.cap;
+    for (const k of [.96, 1, 1.04]) { const e = Math.max(1, Math.round(e0 * k)); if (e === c.emp) continue; z.emp = e; const x = this.companyMetrics(z); if (x.ebitda > b.m.ebitda) b = { emp: e, m: x }; }
+    return b;
+  };
+  /* conviene lanciare una linea ('line') o rinnovare la gamma ('renew')? (pura) Confronta la società al suo meglio con e senza la scelta:
+     una linea porta domanda, e la domanda vale solo se ci sono (o si assumono) le persone per servirla.
+     v: 'ok' conviene · 'grow' prima assumi · 'no' non conviene · 'wait' gamma ancora fresca */
+  GP.strPlan = function (c, kind) {
+    if (!this.strOn()) return null; const T = M.CTYPES[c.type], day = this.w.day, line = kind === 'line', age = this.strAge(c), eb = (z, e) => this.companyMetrics(Object.assign({}, z, { emp: e })).ebitda;
+    if (line && (c.ln || 0) >= MAXL) return null;
+    /* rinnovo: si confronta tra due anni, con la gamma rinnovata oggi oppure lasciata invecchiare; ricerca e pubblicità decidono la qualità di lungo periodo, quindi i +3/+2 non contano */
+    const z0 = line ? Object.assign({}, c) : Object.assign({}, c, { rnw: Math.round(day - (age + 24) * 21) }), z1 = line ? Object.assign({}, c, { ln: (c.ln || 0) + 1 }) : Object.assign({}, c, { rnw: Math.round(day - 24 * 21) });
+    const cost = line ? this.strLaunchCost(c) : this.strRenewCost(c), A = this.strBest(z0), B = this.strBest(z1), base = Math.max(A.emp, c.emp), add = Math.max(0, B.emp - base), hire = T.sal * this.w.cpi;
+    const now = eb(z1, c.emp) - eb(z0, c.emp), gain = B.m.ebitda - A.m.ebitda, tot = cost + add * hire, pb = gain > 0 ? tot / (gain * .76) : null, full = Math.max(0, A.emp - c.emp), cur = this.companyMetrics(c);
+    let v = pb !== null && pb <= (line ? 60 : 42) ? (c.emp < .85 * A.emp ? 'grow' : 'ok') : 'no'; if (!line && age < GRACE - 3) v = 'wait';
+    return { kind, v, cost, now, gain, add: Math.max(0, B.emp - c.emp), addLine: add, full, fullGain: A.m.ebitda - eb(z0, c.emp), pb, served: cur.demand > 0 ? Math.min(1, cur.cap / cur.demand) : 1, wait: Math.max(0, GRACE - age) };
+  };
   /* lettura strategica: forze e debolezze derivate dai numeri */
   GP.strRead = function (c) {
     const m = c.m || this.companyMetrics(c), fx = this.strFx(c), st = [], wk = [], p = this.peerStats ? this.peerStats(M.CTYPES[c.type].sec, M.CTYPES[c.type].sub) : null;

@@ -28,7 +28,7 @@ M.Res = (function () {
   };
 
   /* ---- reddito (dividendi / cedole) ---- */
-  const yieldOfInst = (w, g) => { const k = M.cls(g); if (k === 's') return w.PX[g] > 0 ? Math.min(.072, w.eps[g] * w.pay[g] / w.PX[g]) : 0; if (k === 'b') { const b = w.bondOf(g); if (!b || b.def || b.bill) return 0; return w.PX[g] > 0 ? w.CPN[g] * 252 / w.PX[g] : 0; } return 0; };
+  const yieldOfInst = (w, g) => { const k = M.cls(g); if (k === 's') return w.PX[g] > 0 ? Math.min(.072, w.yieldOf(g)) : 0; if (k === 'b') { const b = w.bondOf(g); if (!b || b.def || b.bill) return 0; return w.PX[g] > 0 ? w.CPN[g] * 252 / w.PX[g] : 0; } return 0; };
   R.yieldOf = function (w, g) {
     const k = M.cls(g); if (k === 's' || k === 'b') return yieldOfInst(w, g);
     const f = w.fundMap[g]; if (!f || !f.mem) return 0; let y = 0; for (let j = 0; j < f.mem.length; j++) y += f.w[j] * yieldOfInst(w, f.mem[j]); return Math.max(0, y);
@@ -60,7 +60,7 @@ M.Res = (function () {
     for (let g = 0; g < M.NS; g++) {
       if (!w.alive[g]) continue; const s = S[w.sec[g]], cp = w.capM(g); if (!(cp > 0)) continue; const r1 = w.ret(g, 21), r3 = w.ret(g, 63), r6 = w.ret(g, 126), r12 = w.ret(g, 252);
       s.cap += cp; s.a1 += cp * r1; s.a3 += cp * r3; s.a6 += cp * r6; s.a12 += cp * r12; s.cnt++; T.cap += cp; T.a1 += cp * r1; T.a3 += cp * r3; T.a6 += cp * r6; T.a12 += cp * r12;
-      if (w.eps[g] > 0) { const pe = w.PX[g] / w.eps[g]; if (pe < 200) s.pes.push(pe); } const dy = w.eps[g] * w.pay[g] / w.PX[g]; if (dy >= 0) s.dys.push(dy);
+      if (w.eps[g] > 0) { const pe = w.PX[g] / w.eps[g]; if (pe < 200) s.pes.push(pe); } const dy = w.yieldOf(g); if (dy >= 0) s.dys.push(dy);
     }
     const mk = { r1: T.a1 / T.cap, r3: T.a3 / T.cap, r6: T.a6 / T.cap, r12: T.a12 / T.cap };
     for (const s of S) {

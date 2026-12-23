@@ -236,7 +236,7 @@ GP.relist = function (g) {
 /* ---------- effetti sul prezzo (riapplicati identici quando si ricarica la partita) ---------- */
 GP.queueMod = function (g, j) { this.p.wmods.push({ d: this.w.day + 1, g, j: M.clamp(j, -.2, .2) }); };
 M.applyWmods = function (w, mods) {
-  const L = M.L, d = w.day; for (const m of mods) if (m.d === d && w.PX[m.g] > 0) { if (m.e) { w.eps[m.g] *= m.e; w.eps0[m.g] *= m.e; } if (m.s) w.shares[m.g] *= m.s; if (m.j === undefined) continue; const f = 1 + m.j; w.PX[m.g] *= f; w.TI[m.g] *= f; w.H[m.g * L + (d % L)] = w.PX[m.g]; }
+  const L = M.L, d = w.day; for (const m of mods) if (m.d === d && w.PX[m.g] > 0) { if (m.e) { w.eps[m.g] *= m.e; w.eps0[m.g] *= m.e; if (w.epn !== w.eps) w.epn[m.g] *= m.e; } if (m.s) w.shares[m.g] *= m.s; if (m.j === undefined) continue; const f = 1 + m.j; w.PX[m.g] *= f; w.TI[m.g] *= f; w.H[m.g * L + (d % L)] = w.PX[m.g]; }
 };
 
 /* ---------- società proprie: tesoreria, dividendi, dinamiche quotidiane ---------- */

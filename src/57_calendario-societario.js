@@ -2,7 +2,7 @@
 function evInfo(g) {
   const w = G.w, d = w.day, o = w.offs[g], dd = d + o; let ke = 63 - (dd % 63), kd = 63 - ((dd + 31) % 63);
   const date = k => { let t = w.dates[d]; for (let i = 0; i < k; i++) t = M.nextDate(t); return t; };
-  const P = w.PX[g], eps = w.eps[g]; let amt = eps * w.pay[g] / 4; if (amt > P * .018) amt = P * .018;
+  const P = w.PX[g], eps = w.eps[g]; let amt = Math.max(0, eps) * w.pay[g] / 4; if (amt > P * .018) amt = P * .018;
   return { ke, kd, de: date(ke), dd: date(kd), amt, yld: P > 0 ? amt * 4 / P : 0, pays: w.pay[g] > 0 && eps > 0 };
 }
 function evLabel(g, k) { const e = evInfo(g); if (k === 'e') return M.fmtDate(e.de) + ' (' + e.ke + ' gg)'; return e.pays ? M.fmtDate(e.dd) + ' (' + e.kd + ' gg)' : 'nessun dividendo'; }

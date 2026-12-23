@@ -45,6 +45,16 @@
     return { days: d - t0, rf, ri, ex: rf - ri, te, ir: te !== null && te > 1e-4 && exAnn !== null ? exAnn / te : null, ann: yrs >= 1 };
   };
 
+  /* periodi mostrati nel confronto: «1 anno» e «3 anni» solo se la storia c'è davvero; l'ultima riga copre tutta la storia disponibile.
+     Il gioco conserva M.L giorni di prezzi (circa 5 anni): un fondo più vecchio dice «Ultimi 5 anni», non «Dal lancio». */
+  W.benchPeriods = function (gid, bg) {
+    const f = this.fundMap[gid], all = this.benchStats(gid, bg, M.L); if (!all) return [];
+    const yr = d => d >= 252 ? M.f.n1(d / 252) + (Math.abs(d / 252 - 1) < .05 ? ' anno' : ' anni') : d >= 42 ? Math.round(d / 21) + ' mesi' : d + ' giorni', born = f ? f.born || 0 : 0, out = [];
+    for (const [n, lb] of [[252, '1 anno'], [756, '3 anni']]) if (all.days > n + 10) { const s = this.benchStats(gid, bg, n); if (s) out.push({ k: n, lb, s }); }
+    const full = all.days >= M.L - 6, lb = full && this.day - born > all.days + 10 ? 'Ultimi ' + Math.floor(all.days / 252) + ' anni' : (born > 0 ? 'Dal lancio' : 'Da inizio partita') + ' (' + yr(all.days) + ')';
+    out.push({ k: 'all', lb, s: all }); return out;
+  };
+
   /* benchmark effettivo di un fondo: scelta del giocatore (se è un suo fondo) oppure automatico */
   GP.fundBench = function (gid) {
     const w = this.w, f = w.fundMap[gid]; if (!f) return null;

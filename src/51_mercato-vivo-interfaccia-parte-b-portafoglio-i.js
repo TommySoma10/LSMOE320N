@@ -311,7 +311,7 @@ function wDetail(g) {
   const w = G.w, c = M.cls(g), a = w.A[g]; if (!a) return ''; let r = 0; try { r = w.ret(g, 252); } catch (e) { }
   const rr = `1 anno ${F.pct(r, 1)}`;
   try {
-    if (c === 's' && g < M.NS) { const eps = w.eps[g], pe = eps > 0 ? w.PX[g] / eps : 0; return `${M.SECT[w.sec[g]].n} › ${M.subName(w.sec[g], w.sub[g])} · Prezzo ${F.n2(w.PX[g])} · ${rr} · Cap. ${F.big(w.capM(g) * 1e6)} · Div. ${F.pc(w.yieldOf(g), 1)}${pe > 0 && pe < 500 ? ' · P/E ' + F.n2(pe) : ''}`; }
+    if (c === 's' && g < M.NS) { const eps = w.eps[g], pe = eps > 0 ? w.PX[g] / eps : 0; return `${M.SECT[w.sec[g]].n} › ${M.subName(w.sec[g], w.sub[g])} · Prezzo ${F.n2(w.PX[g])} · ${rr} · Cap. ${F.big(w.capM(g) * 1e6)} · Div. ${F.pc(w.yieldOf(g), 1)}${pe > 0 && pe < 500 ? ' · P/E ' + F.n2(pe) : eps <= 0 ? ' · in perdita' : ''}`; }
     const f = w.fundMap[g]; if (f && f.kind !== 'i') { const R = G.issuerOf ? G.issuerOf(g) : null; return `Quota ${F.n2(w.PX[g])} · ${rr} · Costo ${F.n2(f.ter)}% · ${'★'.repeat(f.stars || 3)}${R ? ' · ' + R.n : ''}`; }
     if (c === 'b') { const y = w.bondYield ? w.bondYield(g) : null; return `Prezzo ${F.n2(w.PX[g])} · ${rr}${y != null && isFinite(y) ? ' · Rendimento ' + F.n2(y) + '%' : ''}`; }
   } catch (e) { }

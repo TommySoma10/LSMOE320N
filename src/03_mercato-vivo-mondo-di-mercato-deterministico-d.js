@@ -117,12 +117,13 @@ W.initStocks = function () {
       this.gids.push(i);
     }
   }
+  this.epn = this.eps; if (this.ext >= 51) this.profInit(); /* ext 51: utile normale (àncora del prezzo) distinto da quello dichiarato, che può essere negativo */
 };
 W.capM = function (i) { return this.PX[i] * this.shares[i]; };
 W.exDiv = function (i, d) { return d > 0 && (d + this.offs[i] + 31) % 63 === 0; };
 W.nextEarn = function (i) { const m = (this.day + this.offs[i]) % 63; return (63 - m) % 63 || 63; };
-W.dpsOf = function (i) { return this.eps[i] * this.pay[i] / 4; };
-W.yieldOf = function (i) { return this.eps[i] * this.pay[i] / this.PX[i]; };
+W.dpsOf = function (i) { return Math.max(0, this.eps[i]) * this.pay[i] / 4; };
+W.yieldOf = function (i) { return Math.max(0, this.eps[i]) * this.pay[i] / this.PX[i]; };
 
 /* ---------- materie prime ---------- */
 W.initCommod = function () {
@@ -738,13 +739,13 @@ W.genEvents = function (t) {
     }
   }
   if (this.ext >= 19 && this.reg === 2 && r.u() < .012) { // crisi bancaria: una banca in difficoltà fallisce
-    let best = -1, bs = 9; for (let k = 0; k < 40; k++) { const i = r.i(M.NS); if (!this.alive[i] || taken.has(i) || this.sec[i] !== 1 || this.sub[i] !== 0) continue; const q = this.PX[i] / (this.eps[i] * this.peT[i] * this.vf); if (q < bs) { bs = q; best = i; } }
+    let best = -1, bs = 9; for (let k = 0; k < 40; k++) { const i = r.i(M.NS); if (!this.alive[i] || taken.has(i) || this.sec[i] !== 1 || this.sub[i] !== 0) continue; const q = this.PX[i] / (this.epn[i] * this.peT[i] * this.vf); if (q < bs) { bs = q; best = i; } }
     if (best >= 0) { taken.add(best); const e = { day: td, gid: best, kind: 'bankr', pct: -.97, dead: 1 }; this.pushEv(e); this.maybeRumor(e, t); }
   }
   { // fallimenti
-    const n = r.poisson(.0012 * aliveN / 252);
+    const n = r.poisson((this.ext >= 51 ? .0003 : .0012) * aliveN / 252); /* ext 51: quasi tutti i fallimenti nascono da crisi vere (profQ) */
     for (let j = 0; j < n; j++) {
-      let best = -1, bs = 9; for (let k = 0; k < 8; k++) { const i = r.i(M.NS); if (!this.alive[i] || taken.has(i)) continue; const q = this.PX[i] / (this.eps[i] * this.peT[i] * this.vf); if (q < bs) { bs = q; best = i; } }
+      let best = -1, bs = 9; for (let k = 0; k < 8; k++) { const i = r.i(M.NS); if (!this.alive[i] || taken.has(i)) continue; const q = this.PX[i] / (this.epn[i] * this.peT[i] * this.vf); if (q < bs) { bs = q; best = i; } }
       if (best >= 0 && bs < .95) { taken.add(best); const e = { day: td, gid: best, kind: 'bankr', pct: -.97, dead: 1 }; this.pushEv(e); this.maybeRumor(e, t); }
     }
   }
@@ -798,6 +799,7 @@ W.evText = function (e) {
     case 'contract': return nm + ' si aggiudica una commessa importante (' + pc + ')';
     case 'scandal': return nm + ': indagine sulla governance (' + pc + ')';
     case 'bankr': return nm + ' dichiara fallimento';
+    case 'resc': return nm + ': accordo con i creditori, evitato il fallimento (' + pc + ')';
     case 'hack': return nm + ': attacco al protocollo (' + pc + ')';
     case 'listing': return nm + ' arriva sui grandi exchange (' + pc + ')';
     case 'etf': return 'Via libera regolatorio ai prodotti su ' + nm + ' (' + pc + ')';
@@ -815,7 +817,7 @@ W.evText = function (e) {
 
 /* ---------- passo giornaliero ---------- */
 W.splitStock = function (i, rt) {
-  const L = M.L, H = this.H, base = i * L; this.PX[i] /= rt; this.shares[i] *= rt; this.eps[i] /= rt; this.eps0[i] /= rt;
+  const L = M.L, H = this.H, base = i * L; this.PX[i] /= rt; this.shares[i] *= rt; this.eps[i] /= rt; this.eps0[i] /= rt; if (this.epn !== this.eps) this.epn[i] /= rt;
   for (let t = 0; t < L; t++) { const v = H[base + t]; if (v === v) H[base + t] = v / rt; }
   for (const b of this.bonds) if (b.corp === i) b.pk /= rt;
   this.splitsToday.push({ g: i, r: rt }); if (this.capM(i) > 15000 || (i + this.day) % 9 === 0) this.addNews(this.A[i].name + ': frazionamento azionario ' + rt + ' per 1 (ogni azione diventa ' + rt + ')', 'mid', i);
@@ -830,9 +832,10 @@ W.spinOff = function (i) {
   const u = k => M.hu(this.seed ^ 0x77a3, i * 5 + k, d), fv = .12 + .25 * u(1), kk = [1, 1, 2, 5][(u(2) * 4) | 0], Po = this.PX[i];
   for (const nm of ['beta', 'gam', 'ivol', 'offs', 'pem', 'xv', 'gx', 'peT', 'gt', 'peB', 'pay']) if (this[nm]) this[nm][c] = this[nm][i];
   this.sec[c] = this.sec[i]; this.sub[c] = this.sub[i]; this.reg_[c] = this.reg_[i]; this.exch[c] = this.exch[i]; this.cur_[c] = this.cur_[i];
-  this.shares[c] = this.shares[i] * kk; this.PX[c] = Po * fv / kk; this.eps[c] = this.eps[i] * fv / kk; this.eps0[c] = this.eps0[i] * fv / kk; this.TI[c] = 100; this.TR[c] = 0; this.DIV[c] = 0; this.pend[c] = 0; this.pdiv[c] = 0;
+  this.shares[c] = this.shares[i] * kk; this.PX[c] = Po * fv / kk; this.eps[c] = this.eps[i] * fv / kk; this.eps0[c] = this.eps0[i] * fv / kk; this.TI[c] = 100; this.TR[c] = 0; this.DIV[c] = 0; this.pend[c] = 0; this.pdiv[c] = 0; if (this.epn !== this.eps) this.profSpin(i, c, fv, kk);
   for (let t = 0; t < L; t++) H[c * L + t] = NaN; H[c * L + (d % L)] = this.PX[c];
   const f1 = 1 - fv; this.PX[i] *= f1; this.eps[i] *= f1; this.eps0[i] *= f1; for (let t = 0; t < L; t++) { const v = H[i * L + t]; if (v === v) H[i * L + t] = v * f1; }
+  if (this.epn !== this.eps) this.epn[i] *= f1;
   const pa = this.A[i], w0 = pa.name.split(' '), suf = w0.length > 2 ? w0[w0.length - 1] : '', base = w0[0];
   const nn = base + ' ' + SPIN_NAMES[(u(3) * SPIN_NAMES.length) | 0] + (suf ? ' ' + suf : ''); this.A[c].name = nn; this.A[c].tk = (pa.tk.slice(0, 3) + 'X').toUpperCase();
   this.alive[c] = 1; this.res[c] = 2; this.spun[i] = d; this._c = null;
@@ -952,41 +955,43 @@ W.step = function () {
     this.rs[s] = this.sectTr[s] + S.sv / 100 * vs * r.ftc() + S.oil * oilRet + (rateDelta ? S.rate * rateDelta / 100 : 0) + this.pSec[s];
   }
   for (let g = 0; g < 5; g++) this.rr[g] = M.REG[g].rv / 100 * vs * r.ftc() + this.pReg[g];
-  const rs = this.rs, rr = this.rr, vf = this.vf, clo = this.closedEx, exA = this.exch; const ivk = this.ext >= 44 ? .94 : 1; /* ext 44: rischio proprio dei titoli un po' più basso (ribassi massimi mediani del 70% erano troppi) */
+  const rs = this.rs, rr = this.rr, vf = this.vf, clo = this.closedEx, exA = this.exch; const P51 = this.ext >= 51, epn = this.epn, ivx = this.ivx, ivk = this.ext >= 44 ? .94 : 1; /* ext 44: rischio proprio dei titoli un po' più basso (ribassi massimi mediani del 70% erano troppi) */
   // azioni
   for (let i = 0; i < N; i++) {
     if (!this.alive[i]) { TR[i] = 0; DIV[i] = 0; continue; }
     const p0 = PX[i];
-    let base = this.beta[i] * rm + this.gam[i] * rs[this.sec[i]] + rr[this.reg_[i]] + this.ivol[i] * ivk * vs * r.ftc() + (this.xv[i] - 1) * (this.beta[i] * this.msh + rr[this.reg_[i]]);
-    const fair = this.eps[i] * this.peT[i] * vf; const lg = Math.log(p0 / fair); let a = (this.ext >= 39 ? -.00018 : -.00012) * lg - (lg > .5 ? .0002 * (lg - .5) : lg < -.5 ? .0002 * (lg + .5) : 0); a = a > .0006 ? .0006 : a < -.0006 ? -.0006 : a; base += a + (this.pay[i] / (this.peT[i] * vf) + M.SECT[this.sec[i]].g + this.gt[i] + this.gx[i]) / 252; if ((i + d) % 5 === 0) { const S0 = M.SECT[this.sec[i]].pe * this.pem[i]; this.peT[i] = M.clamp(this.peT[i] + .004 * (p0 / (this.eps[i] * vf) - this.peT[i]) + .004 * (this.peB[i] - this.peT[i]), .5 * S0, 2.6 * S0); }
+    let base = this.beta[i] * rm + this.gam[i] * rs[this.sec[i]] + rr[this.reg_[i]] + (P51 ? this.ivol[i] * ivk * vs * ivx[i] * (this.eps[i] > 0 ? 1 : 1.2) : this.ivol[i] * ivk * vs) * r.ftc() + (this.xv[i] - 1) * (this.beta[i] * this.msh + rr[this.reg_[i]]);
+    const fair = epn[i] * this.peT[i] * vf; const lg = Math.log(p0 / fair); let a = (this.ext >= 39 ? -.00018 : -.00012) * lg - (lg > .5 ? .0002 * (lg - .5) : lg < -.5 ? .0002 * (lg + .5) : 0); a = a > .0006 ? .0006 : a < -.0006 ? -.0006 : a; base += a + (this.pay[i] / (this.peT[i] * vf) + M.SECT[this.sec[i]].g + this.gt[i] + this.gx[i]) / 252; if ((i + d) % 5 === 0) { const S0 = M.SECT[this.sec[i]].pe * this.pem[i]; this.peT[i] = M.clamp(this.peT[i] + .004 * (p0 / (epn[i] * vf) - this.peT[i]) + .004 * (this.peB[i] - this.peT[i]), .5 * S0, 2.6 * S0); }
     if (this.ext >= 33) { const iv = this.ivol[i] * ivk * vs; base += (M.K33 === undefined ? 1.6 : M.K33) * iv * iv; } /* compensa il costo della volatilità propria: senza, il titolo mediano perdeva ~7 punti l'anno contro l'indice */
     if (this.ext >= 47) base += (M.SECA47[this.sec[i]] + M.REGA47[this.reg_[i]]) / 252;
+    if (P51) base += .003 / 252; /* compensa crisi e fallimenti: il rendimento medio del mercato resta quello di prima */
     base += this.crowd[i] - .2 * this.tail[i]; this.crowd[i] = 0; this.tail[i] *= .8;
     base = M.clamp(base, -.25, .35);
     let jmp = JUMP[i];
     const dd = d + this.offs[i], mq = dd % 63;
     if (mq === 15 || mq === 47) { const q = (dd / 63) | 0;
-      if (mq === 15) { if (M.hn(this.seed ^ 0xA11, i, q) > 2.05) { const dil = .05 + .07 * (M.hn(this.seed ^ 0xA12, i, q) > 0 ? 1 : .4); this.shares[i] *= 1 + dil; this.eps[i] /= 1 + dil; jmp -= .035; if (this.capM(i) > 15000 || (i + d) % 9 === 0) this.addNews(this.A[i].name + ([': aumento di capitale del ' + M.f.pc(dil, 0) + ' per finanziare la crescita', ' chiede soldi ai soci: aumento di capitale del ' + M.f.pc(dil, 0), ': in arrivo nuove azioni (' + M.f.pc(dil, 0) + ' del capitale) per sostenere gli investimenti', ', diluizione per gli azionisti: ricapitalizzazione al ' + M.f.pc(dil, 0)])[r.i(4)], 'dn', i); } }
-      else if (this.pay[i] < .45 && this.peT[i] < 18 && M.hn(this.seed ^ 0xB77, i, q) > 1.95) { this.shares[i] *= .97; this.eps[i] /= .97; jmp += .02; if (this.capM(i) > 15000 || (i + d) % 9 === 0) this.addNews(this.A[i].name + ([': avviato un riacquisto di azioni proprie pari al 3% del capitale', ' ricompra il 3% delle proprie azioni', ': buyback da 3% del capitale, premiati gli azionisti', ' restituisce cassa ai soci con un piano di riacquisto'])[r.i(4)], 'up', i); } }
+      if (mq === 15) { if (M.hn(this.seed ^ 0xA11, i, q) > 2.05) { const dil = .05 + .07 * (M.hn(this.seed ^ 0xA12, i, q) > 0 ? 1 : .4); this.shares[i] *= 1 + dil; this.eps[i] /= 1 + dil; if (P51) epn[i] /= 1 + dil; jmp -= .035; if (this.capM(i) > 15000 || (i + d) % 9 === 0) this.addNews(this.A[i].name + ([': aumento di capitale del ' + M.f.pc(dil, 0) + ' per finanziare la crescita', ' chiede soldi ai soci: aumento di capitale del ' + M.f.pc(dil, 0), ': in arrivo nuove azioni (' + M.f.pc(dil, 0) + ' del capitale) per sostenere gli investimenti', ', diluizione per gli azionisti: ricapitalizzazione al ' + M.f.pc(dil, 0)])[r.i(4)], 'dn', i); } }
+      else if (this.pay[i] < .45 && this.peT[i] < 18 && M.hn(this.seed ^ 0xB77, i, q) > 1.95) { this.shares[i] *= .97; this.eps[i] /= .97; if (P51) epn[i] /= .97; jmp += .02; if (this.capM(i) > 15000 || (i + d) % 9 === 0) this.addNews(this.A[i].name + ([': avviato un riacquisto di azioni proprie pari al 3% del capitale', ' ricompra il 3% delle proprie azioni', ': buyback da 3% del capitale, premiati gli azionisti', ' restituisce cassa ai soci con un piano di riacquisto'])[r.i(4)], 'up', i); } }
     if (dd % 63 === 0) {
       const q = ((dd / 63) | 0); let sur = .035 * M.hn(this.seed, i, q); sur = M.clamp(sur, -.18, .18);
       const S = M.SECT[this.sec[i]]; const gq = (S.g + RGc.ga) / 4 + this.gt[i] / 4 + this.gx[i] / 4;
-      this.eps[i] = Math.max(.002 * p0, this.eps[i] * (1 + gq + sur));
-      jmp += sur;
+      epn[i] = Math.max(.002 * p0, epn[i] * (1 + gq + sur));
+      jmp += sur; if (P51) jmp += this.profQ(i, q, sur);
       if ((Math.abs(sur) > .07 && (this.capM(i) > 8000 || (Math.abs(sur) > .11 && r.u() < .2))) || (this.capM(i) > 40000 && Math.abs(sur) > .05)) this.addNews(this.A[i].name + ': ' + (sur > 0 ? ['utili sopra le attese', 'trimestrale meglio del previsto', 'conti oltre le stime', 'ricavi e utili in crescita oltre le attese', 'sorpresa positiva sui risultati', 'utile netto in aumento, guidance alzata', 'margini record nel trimestre', 'bilancio migliore delle previsioni'] : ['utili sotto le attese', 'trimestrale deludente', 'conti sotto le stime', 'margini in calo, risultati sotto le attese', 'sorpresa negativa sui risultati', 'utile in flessione, prudenza sul futuro', 'ricavi sotto il consensus', 'bilancio peggiore delle previsioni'])[r.i(8)] + ' (' + M.f.pct(sur, 1) + ')', sur > 0 ? 'up' : 'dn', i);
     }
     let ret = (1 + base) * (1 + jmp) - 1; if (jmp > -.9 && ret < -.6) ret = -.6;
-    { const fx = fxr[cuA[i]]; if (fx !== 0) { ret = (1 + ret) * (1 + fx) - 1; this.eps[i] *= 1 + fx; } }
+    { const fx = fxr[cuA[i]]; if (fx !== 0) { ret = (1 + ret) * (1 + fx) - 1; this.eps[i] *= 1 + fx; if (P51) epn[i] *= 1 + fx; } }
     if (clo[exA[i]]) { this.pend[i] = (1 + this.pend[i]) * (1 + ret) - 1; if (this.exDiv(i, d)) this.pdiv[i] = 1; TR[i] = 0; DIV[i] = 0; if (jmp <= -.9) this.alive[i] = 0; continue; }
     if (this.pend[i] !== 0) { ret = (1 + ret) * (1 + this.pend[i]) - 1; this.pend[i] = 0; }
     if (ret < -.995) ret = -.995; let dps = 0; const px = p0 * (1 + ret);
-    if (this.exDiv(i, d) || this.pdiv[i]) { this.pdiv[i] = 0; dps = this.eps[i] * this.pay[i] / 4; if (dps > px * .018) dps = px * .018; }
+    if (this.exDiv(i, d) || this.pdiv[i]) { this.pdiv[i] = 0; dps = this.eps[i] * this.pay[i] / 4; if (dps > px * .018) dps = px * .018; if (dps < 0) dps = 0; }
     PX[i] = Math.max(.01, px - dps); DIV[i] = dps; TR[i] = ret; this.TI[i] *= (1 + ret);
     if (mq === 31 && PX[i] > 150 && M.hn(this.seed ^ 0x5151, i, (dd / 63) | 0) > 1.1) this.splitQ.push(i);
     if (JUMP[i] <= -.9) this.alive[i] = 0;
     else if (this.ext >= 19 && this.capM(i) > 4000 && !this.spun[i] && M.hn(this.seed ^ 0x5b1d, i, d) > 4.05) this.spinQ.push(i);
   }
   for (const i of this.spinQ) this.spinOff(i);
+  if (P51) this.ipoStep(d);
   for (const i of this.splitQ) { const P = PX[i], rt = P > 600 ? 10 : P > 350 ? 5 : P > 220 ? 3 : 2; this.splitStock(i, rt); }
   // crypto
   { const cmf = .0025 * Math.sin(6.283185 * d / 1008 + this.cycPh); this.cf = .96 * this.cf + .0007 * r.nc(); const cfac = cmf + this.cf + this.cryPush;

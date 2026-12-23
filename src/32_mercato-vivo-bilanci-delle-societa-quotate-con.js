@@ -9,15 +9,16 @@
   GP.finOf = function (g) {
     const w = this.w; if (!(g < M.NS) || M.cls(g) !== 's' || !(w.shares[g] > 0) || !(w.PX[g] > 0)) return null;
     const sk = M.SECT[w.sec[g]] ? M.SECT[w.sec[g]].k : 'ind', F = FP[sk] || FP.ind, v = hu(this.st.seed, g, 9001), v2 = hu(this.st.seed, g, 9002), cur = w.cur_[g] === undefined ? 0 : w.cur_[g];
-    const cap = w.capM(g), ni = w.eps[g] * w.shares[g], nm = clp(F[0] * (.6 + .8 * v), .02, .45);
-    const rev = ni > 0 ? ni / nm : Math.max(cap / (2.5 * (.6 + .8 * v)), .5), roe = clp(F[1] * (.6 + .8 * v2), .04, .3);
-    const equity = ni > 0 ? Math.max(ni / roe, cap * .12) : Math.max(cap / 1.3, .3), lev = F[2] * (.5 + 1.0 * v2);
+    const cap = w.capM(g), P51 = w.epn && w.epn !== w.eps, ni = w.eps[g] * w.shares[g], nn = P51 ? w.epn[g] * w.shares[g] : ni, nm = clp(F[0] * (.6 + .8 * v), .02, .45);
+    /* nn = utile normale: ricavi e patrimonio non cambiano di colpo quando un trimestre chiude in perdita */
+    const rev = nn > 0 ? nn / nm : Math.max(cap / (2.5 * (.6 + .8 * v)), .5), roe = clp(F[1] * (.6 + .8 * v2), .04, .3);
+    const equity = nn > 0 ? Math.max(nn / roe, cap * .12) : Math.max(cap / 1.3, .3), lev = F[2] * (.5 + 1.0 * v2);
     const S = this.p && this.p.mna && this.p.mna.cons && this.p.mna.cons[g] || [], cdebt = S.reduce((a, z) => a + z.debt * Math.pow(.92, Math.max(0, (w.day - z.d) / 252)), 0), gw = S.reduce((a, z) => a + z.gw, 0);
     const debt0 = equity * lev, debt = debt0 + cdebt, rate = (w.cb[cur] === undefined ? w.pol : w.cb[cur]) + 2.2, interest = debt * rate / 100;
-    const ebitda = ni > 0 ? ni / .74 + interest + rev * F[4] : rev * (nm * .6 + F[4]) - interest * .2, cash = (equity + debt) * F[5] * (.7 + .6 * v);
+    const ebitda = P51 ? (ni > 0 ? ni / .74 : ni) + interest + rev * F[4] : ni > 0 ? ni / .74 + interest + rev * F[4] : rev * (nm * .6 + F[4]) - interest * .2, cash = (equity + debt) * F[5] * (.7 + .6 * v);
     const assets = equity + debt + rev * .12 + gw, emp = Math.round(rev * 1e6 / (F[3] * (.7 + .6 * v)));
     const gg = clp((M.SECT[w.sec[g]] ? M.SECT[w.sec[g]].g : .05) * .8 + w.gt[g], -.08, .25), yrs = [], H = w.nih || [], HD = w.nihD || [];
-    for (let k = 4; k >= 1; k--) { const ix = H.length - k; let n0, est = false; if (ix >= 0) n0 = H[ix][g]; else { n0 = ni / Math.pow(1 + gg, k); est = true; } const r0 = nm > 0 && n0 > 0 ? n0 / nm : rev / Math.pow(1 + gg, k); yrs.push({ y: k, rev: r0, ni: n0, est, lab: ix >= 0 ? 'Anno ' + (Math.floor(HD[ix] / 252)) : '−' + k + ' a' }); }
+    for (let k = 4; k >= 1; k--) { const ix = H.length - k; let n0, est = false; if (ix >= 0) n0 = H[ix][g]; else { n0 = nn / Math.pow(1 + gg, k); est = true; } const r0 = !P51 && nm > 0 && n0 > 0 ? n0 / nm : rev / Math.pow(1 + gg, k); yrs.push({ y: k, rev: r0, ni: n0, est, lab: ix >= 0 ? 'Anno ' + (Math.floor(HD[ix] / 252)) : '−' + k + ' a' }); }
     yrs.push({ y: 0, rev, ni, est: false, lab: 'Ora' });
     return { rev, ebitda, ni, debt, cash, nd: debt - cash, equity, assets, emp, roe: ni / equity, nm: ni / rev, lev: ebitda > 0 ? (debt - cash) / ebitda : null, pb: cap / equity, yrs, gw, cdebt, sector: sk, pay: w.pay[g] * Math.max(0, ni), gg };
   };

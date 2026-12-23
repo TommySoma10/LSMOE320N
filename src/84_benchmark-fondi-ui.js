@@ -2,8 +2,8 @@
 const bmOpts = (sel, withAuto, autoName) => `<select class="inp" id="bmsel">${withAuto ? `<option value="0"${!sel ? ' selected' : ''}>Automatico${autoName ? ' — ' + esc(autoName) : ''}</option>` : ''}${G.w.benchList().map(x => `<option value="${x.g}"${sel === x.g ? ' selected' : ''}>${esc(x.name)}${x.ref && x.sub ? '' : ''}</option>`).join('')}</select>`;
 const bmPc = v => v === null || v === undefined ? '—' : F.pct(v, 1);
 function bmStatsHtml(gid, bg) {
-  const w = G.w, rows = [[252, '1 anno'], [756, '3 anni'], [1300, 'Dal lancio']].map(([n, lb]) => [lb, w.benchStats(gid, bg, n)]).filter(r => r[1]);
-  if (!rows.length) return '<div class="note" style="margin:6px 0 0">Servono almeno un mese di storia del fondo per il confronto.</div>';
+  const w = G.w, rows = w.benchPeriods(gid, bg).map(r => [r.lb, r.s]);
+  if (!rows.length) return '<div class="note" style="margin:6px 0 0">Serve almeno un mese di storia del fondo per il confronto.</div>';
   let h = `<table class="tbl" style="width:100%;margin-top:8px"><tr><th></th><th>Fondo</th><th>Indice</th><th>Differenza</th></tr>${rows.map(([lb, s]) => `<tr><td>${lb}</td><td class="num ${cl(s.rf)}">${bmPc(s.rf)}</td><td class="num ${cl(s.ri)}">${bmPc(s.ri)}</td><td class="num ${cl(s.ex)}">${bmPc(s.ex)}</td></tr>`).join('')}</table>`;
   const l = rows[rows.length - 1][1]; const te = rows.map(r => r[1]).filter(s => s.te !== null).pop(), ir = rows.map(r => r[1]).filter(s => s.ir !== null).pop();
   if (te || ir) h += `<div class="grid2" style="margin-top:8px">${kvh('Tracking error (annuo)', te ? bmPc(te.te) : '—')}${kvh('Information ratio', ir ? F.n2(ir.ir) : '—')}</div>`;
@@ -14,8 +14,8 @@ function bmFundHtml(gid) {
   return `<h3>Indice di riferimento</h3><div class="card"><label class="f" style="margin-top:0">Confronto con</label>${bmOpts(b.auto ? 0 : b.g, true, b.auto ? b.info.name : '')}<div class="note" style="margin:6px 0 0">${b.auto ? 'Scelta automatica: l\'indice più simile alla composizione del fondo.' : 'Scelto da te.'} ${G.st.ext >= 48 ? '' : 'Serve a leggere i risultati.'}</div>${bmVerdict(gid, b)}${bmStatsHtml(gid, b.g)}</div>`;
 }
 function bmVerdict(gid, b) {
-  const s = G.w.benchStats(gid, b.g, 252); if (!s) return ''; const pt = Math.abs(s.ex * 100).toFixed(1).replace('.', ',');
-  let h = `<div style="margin-top:8px"><b class="${cl(s.ex)}">${Math.abs(s.ex) < .0005 ? 'In linea con l\'indice' : s.ex > 0 ? 'Batti l\'indice di ' + pt + ' punti' : 'Resti sotto l\'indice di ' + pt + ' punti'}</b> <small class="mut">(ultimo anno)</small></div>`;
+  const ps = G.w.benchPeriods(gid, b.g)[0]; if (!ps) return ''; const s = ps.s, pt = Math.abs(s.ex * 100).toFixed(1).replace('.', ',');
+  let h = `<div style="margin-top:8px"><b class="${cl(s.ex)}">${Math.abs(s.ex) < .0005 ? 'In linea con l\'indice' : s.ex > 0 ? 'Batti l\'indice di ' + pt + ' punti' : 'Resti sotto l\'indice di ' + pt + ' punti'}</b> <small class="mut">(${ps.k === 252 ? 'ultimo anno' : ps.lb.toLowerCase().replace(' (', ', ').replace(')', '')})</small></div>`;
   if (G.st.ext >= 48) { const fit = Math.round(G.w.benchFit(G.w.fundMap[gid], b.g) * 100); h += `<div class="note" style="margin:4px 0 0">I clienti giudicano il fondo contro questo indice.${!b.auto && fit < 70 ? ' Coerenza con il fondo ' + fit + '%: un indice poco simile rende meno credibile il sorpasso.' : ''}</div>`; }
   return h;
 }

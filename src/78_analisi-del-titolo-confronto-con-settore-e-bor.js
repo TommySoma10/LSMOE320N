@@ -21,7 +21,7 @@ function stockAnalysis(g) {
   const kv = (k, v, c) => `<div class="kv"><small>${k}</small><b class="num ${c || ''}">${v}</b></div>`;
   const cmp = (v, m, lowGood) => !isFinite(v) || !isFinite(m) || !m ? '' : (v < m * .85 ? (lowGood ? 'up' : 'dn') : v > m * 1.15 ? (lowGood ? 'dn' : 'up') : '');
   let h = '<h3>Analisi del titolo</h3><div class="grid3">';
-  h += kv('P/E', eps > 0 ? F.n1(pe) : '—', cmp(pe, peM, true)) + kv('P/E mediano settore', isFinite(peM) ? F.n1(peM) : '—');
+  h += kv('P/E', eps > 0 ? F.n1(pe) : 'in perdita', eps > 0 ? cmp(pe, peM, true) : 'dn') + kv('P/E mediano settore', isFinite(peM) ? F.n1(peM) : '—');
   h += kv('Dividendo', F.pc(dy, 1), cmp(dy, dyM, false)) + kv('Dividendo mediano settore', F.pc(dyM || 0, 1));
   h += kv('Payout (utile distribuito)', F.pc(w.pay[g], 0)) + kv('Volatilità annua', isFinite(vol) ? F.pc(vol, 0) : '—');
   h += kv('Beta vs mondo', isFinite(beta) ? F.n2(beta) : '—') + kv('Calo massimo 1A', F.pct(dd, 0), 'dn') + kv('Posizione nel range 1A', F.pc(pos52, 0));
@@ -29,11 +29,12 @@ function stockAnalysis(g) {
   h += '</div>';
   const notes = [];
   if (eps > 0 && isFinite(peM)) notes.push(pe < peM * .85 ? 'Costa meno della maggior parte del settore (P/E basso): potrebbe essere un affare o un segnale di problemi.' : pe > peM * 1.15 ? 'Costa più del settore: il mercato sconta una crescita superiore alla media.' : 'Valutazione in linea con il settore.');
+  if (eps <= 0) notes.push(w.lq && w.lq[g] >= 4 ? 'È in perdita da ' + w.lq[g] + ' trimestri: se non torna in utile può finire in crisi di liquidità e, nei casi peggiori, fallire.' : 'È in perdita: niente dividendo finché non torna in utile. Il prezzo riflette gli utili attesi in futuro.');
   if (isFinite(beta)) notes.push(beta > 1.2 ? 'Amplifica i movimenti del mercato (beta alto).' : beta < .8 ? 'Si muove meno del mercato (beta basso): più difensivo.' : 'Segue il mercato da vicino.');
-  if (w.pay[g] > .9) notes.push('Distribuisce quasi tutto l\'utile: il dividendo ha poco margine se gli utili calano.');
+  if (w.pay[g] > .9 && eps > 0) notes.push('Distribuisce quasi tutto l\'utile: il dividendo ha poco margine se gli utili calano.');
   if (notes.length) h += `<div class="note">${notes.join(' ')}</div>`;
   const sub = w.sub[g], sim = peers.filter(i => i !== g && w.sub[i] === sub).sort((a, b) => Math.abs(Math.log(w.capM(a) / w.capM(g))) - Math.abs(Math.log(w.capM(b) / w.capM(g)))).slice(0, 4);
-  if (sim.length) h += '<h3>Titoli simili (stesso sottosettore)</h3><div class="card list" style="padding:2px 12px">' + sim.map(i => { const r = w.ret(i, 252); return `<button class="li" data-asset="${i}" style="width:100%;text-align:left"><div class="t"><b>${esc(w.A[i].name)}</b><small>${esc(M.EXCH[w.exch[i]].n)} · P/E ${w.eps[i] > 0 ? F.n1(w.PX[i] / w.eps[i]) : '—'} · ${F.pct(r, 0)} in 1 anno</small></div></button>`; }).join('') + '</div>';
+  if (sim.length) h += '<h3>Titoli simili (stesso sottosettore)</h3><div class="card list" style="padding:2px 12px">' + sim.map(i => { const r = w.ret(i, 252); return `<button class="li" data-asset="${i}" style="width:100%;text-align:left"><div class="t"><b>${esc(w.A[i].name)}</b><small>${esc(M.EXCH[w.exch[i]].n)} · ${w.eps[i] > 0 ? 'P/E ' + F.n1(w.PX[i] / w.eps[i]) : 'in perdita'} · ${F.pct(r, 0)} in 1 anno</small></div></button>`; }).join('') + '</div>';
   return h;
 }
 
