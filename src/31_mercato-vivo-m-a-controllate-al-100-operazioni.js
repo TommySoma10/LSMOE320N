@@ -129,11 +129,19 @@
     const S = p.mna; if (!S.gone) S.gone = {}; S.gone[T] = A;
     if (cash > 0) this.say('I tuoi titoli ' + this.nameOf(T) + ' sono stati acquistati: incassati ' + eur(cash), 'up'); if (sh > 0) this.say('I tuoi titoli ' + this.nameOf(T) + ' sono stati convertiti in ' + M.f.n0(sh) + ' azioni ' + this.nameOf(A), 'up'); this.dirty = true;
   };
+  /* società considerate dalle operazioni e dalle mosse degli AD; l'elenco si rifà ogni mese (non quando ci sono già 5 operazioni in corso), quindi va salvato: si scrivono solo il mese e le differenze da quello di oggi */
+  GP.mnaList = function () { const w = this.w, L = []; for (const g of w.gids) { if (M.cls(g) !== 's') continue; const a = w.A[g]; if (!a || a.closed || !isFinite(w.PX[g]) || !(w.shares[g] > 0)) continue; L.push(g); } return L; };
+  const srP = GP.serialize; GP.serialize = function () {
+    const S = this.p.mna, P = this._mnaPool; if (S && P) { const a = new Set(this.mnaList()), b = new Set(P); S.pl = [this._mnaPoolD, P.filter(g => !a.has(g)), [...a].filter(g => !b.has(g))]; } return srP.apply(this, arguments);
+  };
+  const lfP = M.Game.loadFinish; M.Game.loadFinish = function (c) {
+    const G = lfP.apply(this, arguments), S = G.p.mna, x = S && S.pl; if (x) { const on = new Set(G.mnaList()); for (const g of x[1]) on.add(g); for (const g of x[2]) on.delete(g); G._mnaPool = G.w.gids.filter(g => on.has(g)); G._mnaPoolD = x[0]; } return G;
+  };
   GP.mnaDay = function () {
     const p = this.p, w = this.w, d = w.day; const S = p.mna = p.mna || { n: 1, deals: [], hist: [], cd: {} }; p.abs = p.abs || {}; if (!S.cd) S.cd = {};
     this.negDay(); for (const x of S.deals.slice()) if (x.st === 'ann' && d >= x.end) this.mnaResolve(x);
     if (d < 40 || S.deals.length >= 5) return;
-    if (this._mnaPoolD !== ((d / 21) | 0) || !this._mnaPool) { const pool = []; for (const g of w.gids) { if (M.cls(g) !== 's') continue; const a = w.A[g]; if (!a || a.closed || !isFinite(w.PX[g]) || !(w.shares[g] > 0)) continue; pool.push(g); } this._mnaPool = pool; this._mnaPoolD = (d / 21) | 0; }
+    if (this._mnaPoolD !== ((d / 21) | 0) || !this._mnaPool) { this._mnaPool = this.mnaList(); this._mnaPoolD = (d / 21) | 0; }
     const pool0 = this._mnaPool; if (pool0.length < 4) return;
     for (const g of pool0) if ((g + d) % 63 === 0) { const c = this.mnaCeo(g), ten = (d - c.since) / 252, dd = this.mnaDd(g); if (hu(this.st.seed, d, g + 5100) < .012 + (dd < -.25 ? .05 : 0) + (ten > 9 ? .02 : 0) + (c.sk < .4 ? .01 : 0)) this.mnaCeoChange(g, dd < -.25 ? 'dopo un calo pesante' : ten > 9 ? 'fine mandato' : ''); }
     const busy = new Set(); for (const x of S.deals) { busy.add(x.acq); busy.add(x.tgt); }

@@ -2,7 +2,7 @@
 const rvUi = {}; /* per società: q concorrente aperto, cf acquisto da confermare */
 const RVC = ['#c9772b', '#7a5bd0', '#2d8f9c', '#b84a6b', '#6d7f2f', '#8a6a4a'];
 const rvCol = (c, R) => RVC[Math.max(0, c.rv.indexOf(R)) % RVC.length];
-const rvH = R => R.h < 25 ? ['in difficoltà', 'up'] : R.h < 50 ? ['stabile', 'mut'] : R.h < 78 ? ['solido', 'mut'] : ['molto solido', 'dn'];
+const rvH = R => R.h < 25 ? ['in difficoltà', 'up'] : R.h < 50 ? ['stabile', 'mut'] : R.h < 78 ? ['solido', 'mut'] : ['molto solido', 'mut'];
 const rvBt = (cid, k, v, t, c, off) => `<button class="btn ${c || 'ghost'} sm" data-rvu="${cid}|${k}|${v === undefined ? '' : v}"${off ? ' disabled' : ''}>${t}</button>`;
 /* barra delle quote: tu, i concorrenti, gli altri piccoli */
 function rvBar(c, S) {
