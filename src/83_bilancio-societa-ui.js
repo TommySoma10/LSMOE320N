@@ -96,7 +96,7 @@ function openGroup() {
       h += `<button class="card" data-co="${c.id}" style="display:block;width:100%;text-align:left"><div class="row"><div class="sp"><b>${esc(c.name)}</b><div class="note" style="margin:0">${M.CTYPES[c.type].n} · ${F.pc(sharev, 0)} del valore</div></div><b class="num">${F.big(r.eq)}</b></div><div class="grid3" style="margin-top:8px">${kvh('Utile 12 mesi', F.big(k.net), cl(k.net))}${kvh('Margine EBITDA', k.ebm === null ? '—' : coPc(k.ebm, 0), k.ebm === null ? '' : cl(k.ebm))}${kvh('Debito netto/EBITDA', coLev(lev), lev !== null && lev > 4 ? 'dn' : '')}</div></button>`; }
     const worst = g.rows.slice().sort((a, b) => a.k.net - b.k.net)[0], best = g.rows.slice().sort((a, b) => b.k.net - a.k.net)[0];
     if (g.rows.length > 1) h += `<div class="note">${best.k.net > 0 ? `Contributo maggiore all'utile: <b>${esc(best.c.name)}</b> (${F.big(best.k.net)}).` : `Nessuna società è in utile negli ultimi 12 mesi; la più vicina al pareggio è <b>${esc(best.c.name)}</b> (${F.big(best.k.net)}).`} ${worst.k.net < 0 && worst.c !== best.c ? `Perdita maggiore: <b>${esc(worst.c.name)}</b> (${F.big(worst.k.net)}): apri la scheda e guarda «Cosa conviene fare» e il simulatore.` : worst.k.net < 0 ? 'Apri la scheda e guarda «Cosa conviene fare» e il simulatore.' : 'Tutte le società chiudono gli ultimi 12 mesi in utile.'}${g.rows.some(r => r.k.est) ? ' Alcune società hanno meno di 12 mesi: i loro dati sono sul ritmo attuale.' : ''}</div>`;
-    return h;
+    return h + grpGeoHtml();
   });
   return sh;
 }

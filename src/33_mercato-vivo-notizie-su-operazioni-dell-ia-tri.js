@@ -57,7 +57,7 @@
   /* traguardi e riepilogo annuale */
   const AC = [
     ['nw1', 'Primo milione', G => G.nw().total >= 1e6], ['nw10', '10 milioni', G => G.nw().total >= 1e7], ['nw100', '100 milioni', G => G.nw().total >= 1e8], ['nw1b', 'Miliardario', G => G.nw().total >= 1e9],
-    ['co', 'Prima società', G => (G.p.companies || []).length > 0], ['lst', 'Prima quotazione in borsa', G => (G.p.companies || []).some(c => c.gid !== undefined && c.gid !== null && c.gid >= 0)],
+    ['co', 'Prima società', G => (G.p.companies || []).length > 0], ['lst', 'Prima quotazione in borsa', G => (G.p.companies || []).some(c => c.listed && !c.hired)],
     ['hol', 'Prima holding', G => (G.p.hold || []).length > 0], ['mna', 'Prima acquisizione completata', G => Object.keys(G.p.ctl || {}).length > 0],
     ['fx', 'Primo conto in valuta', G => Object.keys(G.p.fxc || {}).some(k => G.p.fxc[k] > 0)], ['div', 'Dividendi incassati: 100.000 €', G => (G.p.divRecv || 0) >= 1e5], ['y10', '10 anni di gioco', G => G.w.day >= 2520]
   ];

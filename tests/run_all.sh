@@ -71,6 +71,15 @@ run "6c correzioni: periodi, formazione, linee" node tests/t42_correzioni.js
 run "6d compagnia assicurativa" node tests/t44_assicurazione.js
 run "6d2 interfaccia assicurazione" python3 tests/t43_ui_assicurazione.py
 run "6d3 interfaccia assicurazione iPad" python3 tests/t43_ui_assicurazione.py dist/MercatoVivo_iPad.html 820 1180 dark
+run "6e gruppo multinazionale" node tests/t46_multinazionale.js
+run "6e2 interfaccia multinazionale" python3 tests/t47_ui_multinazionale.py
+run "6e3 interfaccia multinazionale iPad" python3 tests/t47_ui_multinazionale.py dist/MercatoVivo_iPad.html 820 1180 dark
+run "6f private equity" node tests/t48_private_equity.js
+run "6f2 interfaccia private equity" python3 tests/t49_ui_private_equity.py
+run "6f3 interfaccia private equity iPad" python3 tests/t49_ui_private_equity.py dist/MercatoVivo_iPad.html 820 1180 dark
+run "6g percorsi e carriera" node tests/t50_traguardi.js
+run "6g2 interfaccia percorsi" python3 tests/t51_ui_traguardi.py
+run "6g3 interfaccia percorsi iPad" python3 tests/t51_ui_traguardi.py dist/MercatoVivo_iPad.html 820 1180 dark
 run "5 interfaccia iPhone (Compatto)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780
 [ "$MODE" = full ] && run "5b interfaccia iPhone (Esteso)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780 Esteso
 [ "$MODE" = full ] && run "5c interfaccia iPad" python3 tests/t5_ui.py dist/MercatoVivo_iPad.html 820 1180

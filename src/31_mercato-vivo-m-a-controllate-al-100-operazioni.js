@@ -25,7 +25,7 @@
     if (p.abs && p.abs[g]) return { ok: false, msg: 'Già incorporata' };
     const acq = cid ? p.companies.find(z => z.id === cid) : null; if (cid && !acq) return { ok: false, msg: 'Società non trovata' }; if (acq && acq.listed) return { ok: false, msg: 'Una società quotata non può incorporare con questa procedura' };
     let type = this.ctlTypeFor(g); if (type < 0) { if (!acq) return { ok: false, msg: 'Settore non gestibile come tua società: scegli una società che la incorpori' }; type = acq.type; }
-    if (!acq && p.companies.length >= 8) return { ok: false, msg: 'Massimo 8 società' };
+    if (!acq && p.companies.length >= this.coMax()) return { ok: false, msg: this.coMaxMsg() };
     const nm = this.nameOf(g), V = this.ctlValue(g); const n = this.ctlBuild(g, type); n.id = p.cid++; n.born = this.w.day;
     let res;
     if (acq && type === acq.type) {
@@ -191,7 +191,7 @@
     h.cash -= x; c.cash += x; c.invested += x; c.inv = (c.inv || 0) + x; c.invD = this.w.day + 252; this.refreshCompany(c); this.dirty = true; return { ok: true };
   };
   GP.holdBuy = function (id, i) {
-    const p = this.p, h = this.holdOf(id), o = p.offers[i]; if (!h || !o) return { ok: false, msg: 'Offerta non valida' }; if (p.companies.length >= 8) return { ok: false, msg: 'Massimo 8 società' };
+    const p = this.p, h = this.holdOf(id), o = p.offers[i]; if (!h || !o) return { ok: false, msg: 'Offerta non valida' }; if (p.companies.length >= this.coMax()) return { ok: false, msg: this.coMaxMsg() };
     const fee = Math.round(o.ask * .008 / 100) * 100 + 1500; if (h.cash < o.ask + fee) return { ok: false, msg: 'Servono ' + eur(o.ask + fee) + ' nella holding (prezzo ' + eur(o.ask) + ' + consulenti ' + eur(fee) + ')' };
     h.cash -= o.ask + fee; const c = o.c; c.id = p.cid++; c.born = this.w.day; c.invested = o.ask; c.hd = h.id; p.companies.push(c); p.offers.splice(i, 1); this.refreshCompany(c);
     this.say(h.name + ' rileva ' + c.name + ' per ' + eur(o.ask), 'up'); this.dirty = true; return { ok: true, c };

@@ -359,7 +359,7 @@ GP.merge = function (aId, bId) {
 };
 GP.buyOfferInto = function (i, cid, finance) {
   const p = this.p, o = p.offers[i], c = p.companies.find(x => x.id === cid); if (!o) return { ok: false, msg: 'Offerta non valida' }; if (!c) return { ok: false, msg: 'Società acquirente non trovata' };
-  if (c.listed) return { ok: false, msg: 'Una società quotata non può acquistare in questo modo' }; if (p.companies.length >= 8 && o.c.type !== c.type) return { ok: false, msg: 'Massimo 8 società' };
+  if (c.listed) return { ok: false, msg: 'Una società quotata non può acquistare in questo modo' }; if (p.companies.length >= this.coMax() && o.c.type !== c.type) return { ok: false, msg: this.coMaxMsg() };
   const fee = Math.round(o.ask * .008 / 100) * 100 + 1500; const need = o.ask + fee + this.coReserve(c) * .5;
   if (c.cash < need) { if (!finance) return { ok: false, msg: 'Cassa insufficiente: servono ' + M.f.eur(need) + ' (prezzo ' + M.f.eur(o.ask) + ' + consulenti ' + M.f.eur(fee) + ' + riserva)' };
     const gap = need - c.cash; const mx = this.maxDebt(c); if (gap > mx) return { ok: false, msg: 'La banca finanzia al massimo ' + M.f.eur(mx) + ' e ne servono ' + M.f.eur(gap) }; c.debt += gap; c.cash += gap; }

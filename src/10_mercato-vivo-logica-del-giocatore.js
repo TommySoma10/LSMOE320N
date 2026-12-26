@@ -62,6 +62,7 @@ M.ROLES = {
   gestore: { n: 'Gestore di fondi', d: 'Una società di gestione con 1,5 milioni di capitale: crea fondi e ETF.', cash: 100000, am: 1500000 },
   banchiere: { n: 'Banchiere', d: 'Dirigi una banca con 60 milioni di patrimonio.', cash: 250000, bank: 60e6 },
   assicuratore: { n: 'Assicuratore', d: 'Dirigi una compagnia assicurativa con 40 milioni di capitale: premi, sinistri, riserve da investire.', cash: 250000, ins: 40e6 },
+  private: { n: 'Private equity', d: 'Compri aziende con i soldi di altri investitori, le fai crescere e le rivendi. Parti con un fondo da 60 milioni.', cash: 150000, pe: 4e6, peFund: 6e7 },
   consulente: { n: 'Consulente finanziario', d: 'Apri il tuo studio: i clienti ti affidano risparmi e obiettivi, tu devi realizzarli.', cash: 60000, adv: 1 },
   libero: { n: 'Modalità libera', d: 'Parti con 1.000.000 € e fai tutto quello che vuoi.', cash: 1000000 }
 };
@@ -96,6 +97,7 @@ GP.setupRole = function () {
   if (R.am && !this.st.emp) { this.createAM(this.firmName('Gestioni '), R.am * K, true); }
   if (R.bank) { this.createBank(this.firmName('Banca '), R.bank * K, true, { dig: this.st.bkDig, sm: this.st.bkSm, ct: this.st.bkCt }); }
   if (R.ins) { this.insCreate(this.firmName('Assicurazioni '), R.ins * K, M.INS_T[this.st.insT] ? this.st.insT : 'gen', true); }
+  if (R.pe) { this.peCreate(this.firmName('Capitale '), R.pe * K, { free: true, fund: R.peFund * K }); }
   if (R.adv) { this.advInit(); if (this.st.emp && this.w.ext >= 18) this.aeInit(); }
   this.p.ix0 = this.w.PX[this.w.E_WORLD]; /* livello iniziale dell'indice mondiale: base del confronto «mercato» */
   this.p.nw0 = this.nw().total; this.p.peak = this.p.nw0; this.p.nwh.push(Math.round(this.p.nw0));
