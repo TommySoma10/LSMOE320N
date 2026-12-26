@@ -12,10 +12,12 @@
   /* vista per sede: valori medi di una sede, costo e rientro stimato di una nuova sede */
   GP.coSiteView = function (c) {
     const T = M.CTYPES[c.type], m = this.companyMetrics(c), n = Math.max(1, c.sites);
-    const cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000, per = m.ebitda / n, marg = Math.max(0, per * .7), pb = marg > 0 ? cost / marg : null;
+    const cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000, per = m.ebitda / n; let marg = Math.max(0, per * .7);
+    if (this.rvOn && this.rvOn(c) && this.strBest) marg = Math.max(0, this.strBest(Object.assign({}, c, { sites: c.sites + 1 })).m.ebitda - this.strBest(c).m.ebitda); /* ext 52: una sede in più al netto di concorrenza, personale e costi comuni, a regime */
+    const pb = marg > 0 ? cost / marg + (c.rv ? 5 : 0) : null;
     let tip; if (m.util > .93) tip = 'La capacità è quasi piena: una nuova sede o i turni estesi aumentano le vendite.'; else if (m.util < .65) tip = 'La capacità è sottoutilizzata: prima di aprire altre sedi aumenta la domanda (marketing, prezzo, qualità).'; else tip = 'La capacità è in equilibrio.';
     if (pb !== null && pb > 60) tip += ' Il rientro di una nuova sede sarebbe lungo.';
-    return { n, rev: m.rev / n, ebitda: per, margin: m.margin, util: m.util, cost, pb, tip, emp: c.emp / n };
+    return { marg, n, rev: m.rev / n, ebitda: per, margin: m.margin, util: m.util, cost, pb, tip, emp: c.emp / n };
   };
   /* valore dell'AD: differenza di EBITDA con e senza di lui (il compenso è già compreso) */
   GP.ceoValue = function (c) {

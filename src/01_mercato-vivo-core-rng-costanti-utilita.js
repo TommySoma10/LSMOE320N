@@ -90,7 +90,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.41';
+M.VER = 'v3.42';
 /* ext 47: compensazione strutturale dei rendimenti medi per settore e regione (annua, in punti), misurata su 16 partite x 20 anni.
    Il ciclo di settore (M.sectTr) resta: alcuni settori possono battere gli altri per anni, ma nel lungo periodo non hanno più un vantaggio fisso. */
 M.SECA47 = [-.027, .006, .007, -.016, .031, .016, .026, .012, .021, .026, .025]; /* tec fin san ene cic dif ind mat uti imm tel */

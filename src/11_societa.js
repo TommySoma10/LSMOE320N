@@ -5,7 +5,7 @@ GP.coPos = function (c) {
   const i = c.pos === undefined ? 1 : c.pos, P = M.COPOS[i]; if (i === 1) return P; const T = M.CTYPES[c.type], k = T.kPos ? T.kPos[i] : 1; if (k === 1) return P;
   const X = T._px = T._px || {}; let x = X[i]; if (!x || x.k !== k || x.src !== P.pm + P.vc) { const s = v => 1 + (v - 1) * k; x = X[i] = Object.assign({}, P, { q: P.q * Math.min(1, k), pm: s(P.pm), vc: s(P.vc), sal: s(P.sal), rent: s(P.rent), sz: s(P.sz), pr: s(P.pr), rq: P.rq ? 30 + (P.rq - 30) * (.5 + .5 * Math.min(1, k)) * (T.rqS || 1) : 0, rb: P.rb ? 8 + (P.rb - 8) * (.5 + .5 * Math.min(1, k)) : 0, src: P.pm + P.vc, k }); if (!P.rq) { x.rq = 0; x.rb = 0; } } return x;
 };
-GP.coReqBudget = function (c, kind, target) { const T = M.CTYPES[c.type], refRev = T.mkt * T.refP * this.w.cpi * .5; if (kind === 'q') { const x = Math.min(.97, Math.max(0, (target - 30 - this.coPos(c).q) / 65)); return Math.round(-Math.log(1 - x) * (M.QK * (.12 * refRev + 8000)) / 100) * 100; } const x = Math.min(.97, Math.max(0, (target - 8) / 85)); return Math.round(-Math.log(1 - x) * (M.QK * (.08 * refRev + 5000)) / 100) * 100; };
+GP.coReqBudget = function (c, kind, target) { const refRev = this.coRefRev(c); if (kind === 'q') { const x = Math.min(.97, Math.max(0, (target - 30 - this.coPos(c).q) / 65)); return Math.round(-Math.log(1 - x) * (M.QK * (.12 * refRev + 8000)) / 100) * 100; } const x = Math.min(.97, Math.max(0, (target - 8) / 85)); return Math.round(-Math.log(1 - x) * (M.QK * (.08 * refRev + 5000)) / 100) * 100; };
 GP.setCoPos = function (c, i) { const a = this.coPos(c).pm, o = c.pos === undefined ? 1 : c.pos; if (i === o) return; c.pos = i; const b = this.coPos(c).pm; c.price = +(c.price * b / a).toFixed(c.price < 10 ? 3 : 2); this.refreshCompany(c); this.dirty = true; };
 GP.frOutlet = function (c) {
   const T = M.CTYPES[c.type], w = this.w, PO = this.coPos(c); const fa = Math.min(2, Math.pow(Math.max(5, c.quality) / 50, .9) * (1 + c.brand / 100 * .9));
@@ -25,10 +25,11 @@ GP.companyMetrics = function (c) {
   const T = M.CTYPES[c.type], w = this.w, cpi = w.cpi, PO = this.coPos(c); const refP = T.refP * cpi * PO.pm; const ev = c.ev;
   const GX = c.gfx || null; /* servizi della sede centrale del gruppo (v3.41): assente = conti identici a prima */
   const SX = this.strFx ? this.strFx(c) : null; /* strategia (ext 49): linee di prodotto e ciclo di vita */
-  const sitesF = 1 + .65 * (Math.pow(c.sites, .9) - 1); const msize = T.mkt * sitesF * w.demand * (1 + (ev.demand || 0)) * PO.sz * (SX ? SX.ms : 1);
+  const sitesF = 1 + .65 * (Math.pow(c.rmp ? Math.max(.5, c.sites - c.rmp) : c.sites, .9) - 1); /* rmp: sedi ancora in avviamento (ext 52) */ const msize = T.mkt * sitesF * w.demand * (1 + (ev.demand || 0)) * PO.sz * (SX ? SX.ms : 1);
   const attract = (SX ? SX.at : 1) * Math.min(4, Math.pow(Math.max(5, c.quality) / 50, .9) * (1 + c.brand / 100 * .9) / Math.pow(c.price / refP, T.e) * (this.st.ext >= 17 && c.price / refP > 1.0 ? Math.pow(1.0 / (c.price / refP), 10) : 1) * (1 + ((c.ceo ? c.ceo.q : 50) - 50) / 450) * (1 + .04 * ((c.team && c.team.cmo) || 0)));
   const posF = PO.rq ? Math.min(1, Math.pow(Math.max(5, c.quality) / PO.rq, 2.2)) * Math.min(1, Math.pow((c.brand + 8) / (PO.rb + 8), 1.3)) : 1;
-  const demand = msize * attract * posF * c.shock * (ev.viral > 0 ? 1.12 : 1) * (ev.rival > 0 ? .9 : 1) * (c.integ > 0 ? .95 : 1) * (c.rivF || 1) * (SX ? SX.lc : 1) * (GX ? GX.dm : 1);
+  const RX = c.rv ? this.rvFx(c, attract * posF) : null; /* concorrenti (ext 52): assenti = conti identici a prima */
+  const demand = msize * attract * posF * c.shock * (ev.viral > 0 ? 1.12 : 1) * (ev.rival > 0 ? .9 : 1) * (c.integ > 0 ? .95 : 1) * (c.rivF || 1) * (SX ? SX.lc : 1) * (GX ? GX.dm : 1) * (RX ? RX.d : 1);
   const PX = this.pplFx ? this.pplFx(c) : null; /* persone (ext 48): clima, formazione, politica salariale */
   const cap = c.emp * T.prod * PO.pr * (1 + .22 * c.auto) * (ev.strike > 0 ? .8 : 1) * (ev.brk > 0 ? .85 : 1) * (c.hrs ? 1.15 : 1) * (PX ? PX.pm : 1);
   const units = Math.min(demand, cap), prem = demand > cap * 1.02 ? M.clamp(.005 * (c.quality - 45) + .003 * (c.brand - 20), -.1, .22) : 0; let rev = units * c.price * (1 + prem); /* con la capacità piena, qualità e marca si trasformano in prezzo */
@@ -37,11 +38,11 @@ GP.companyMetrics = function (c) {
   const sal = c.emp * T.sal * cpi * PO.sal * (1 + cxl) * (ev.wage > 0 ? 1.06 : 1) * (c.hrs ? 1.1 : 1) * (PX ? PX.sm : 1), rent = c.sites * T.rent * cpi * PO.rent * (1 - (c.syn || 0)) * (1 + cxl);
   const fo = fr > 0 ? this.frOutlet(c) : null, roy = fo ? fr * fo.rev * (c.frR || .06) / (1 + fr / 60) : 0, frSup = fo ? fr * fo.rev * .012 / (1 + fr / 60) : 0;
   const rev0 = rev; rev += roy;
-  const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0) + (this.riskPrem ? this.riskPrem(c) * rev0 : 0) + (GX ? GX.a + GX.cx * rev0 - GX.ad * (1500 * cpi + .03 * rev0) : 0);
+  const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0) + (this.riskPrem ? this.riskPrem(c) * rev0 : 0) + (RX ? RX.cx * rev0 : 0) + (GX ? GX.a + GX.cx * rev0 - GX.ad * (1500 * cpi + .03 * rev0) : 0);
   const ebitda = rev - varc - sal - rent - admin - c.mkt - c.rnd;
-  const dep = c.book0 / 60; const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) * (GX ? GX.i : 1) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
-  const pxs = M.clamp(.005 * (c.quality - 45) + .003 * (c.brand - 20), -.1, .22), avr = .03 + (SX ? SX.cx : 0) + (this.riskPrem ? this.riskPrem(c) : 0) + (GX ? GX.cx - .03 * GX.ad : 0); /* servono ai conti dell'estero */
-  return { pxs, avr, roy, frSup, fr, cxl, posF, refP, demand, cap, units, util: cap > 0 ? units / cap : 0, rev, varc, sal, rent, admin, ebitda, dep, interest, ebt, tax, net: ebt - tax, cf: ebitda - interest - tax, attract, margin: rev > 0 ? ebitda / rev : 0 };
+  const dep = this.st.ext >= 52 ? Math.min(Math.max(0, c.book), c.book0 / 60) : c.book0 / 60; /* ext 52: ciò che è già ammortizzato non pesa più sull'utile */ const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) * (GX ? GX.i : 1) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
+  const pxs = M.clamp(.005 * (c.quality - 45) + .003 * (c.brand - 20), -.1, .22), avr = .03 + (SX ? SX.cx : 0) + (this.riskPrem ? this.riskPrem(c) : 0) + (RX ? RX.cx : 0) + (GX ? GX.cx - .03 * GX.ad : 0); /* servono ai conti dell'estero */
+  return { rvd: RX ? RX.d : 0, pxs, avr, roy, frSup, fr, cxl, posF, refP, demand, cap, units, util: cap > 0 ? units / cap : 0, rev, varc, sal, rent, admin, ebitda, dep, interest, ebt, tax, net: ebt - tax, cf: ebitda - interest - tax, attract, margin: rev > 0 ? ebitda / rev : 0 };
 };
 GP.newCompany = function (type, name, o) {
   const T = M.CTYPES[type]; const emp = Math.ceil(.6 * T.mkt / T.prod);
@@ -94,7 +95,7 @@ GP.companyMonth = function (c) {
   c.hist.push({ d: w.day, rev: c.acc.rev, eb: c.acc.eb, net: c.acc.net, units: c.acc.units, util: m.util, price: c.price, cash: c.cash, debt: c.debt, emp: c.emp, q: c.quality, b: c.brand, sites: c.sites, fr: c.fr || 0, roy: m.roy || 0, cap: m.cap, dem: m.demand }); if (c.hist.length > 60) c.hist.shift();
   if (c.fr || c.frT) this.frMonth(c);
   if (c.ceo && c.ceo.aut) this.ceoRun(c);
-  const refRev = T.mkt * T.refP * w.cpi * .5;
+  const refRev = this.coRefRev(c);
   const qT = 30 + this.coPos(c).q + 65 * (1 - Math.exp(-c.rnd / (M.QK * (.12 * refRev + 8000)))) - 5 * (c.fr || 0) / ((c.fr || 0) + 25) + (c.sup === 1 ? -4 : c.sup === 2 ? 5 : 0) + (c.gfx ? c.gfx.q : 0); c.quality = M.clamp(c.quality + .08 * (qT - c.quality), 5, 99);
   const bT = 8 + 85 * (1 - Math.exp(-c.mkt / (M.QK * (.08 * refRev + 5000)))) + (c.sup === 2 ? 3 : 0) + (c.gfx ? c.gfx.b : 0); c.brand = M.clamp(c.brand + .06 * (bT - c.brand), 0, 98);
   c.book = Math.max(0, c.book - c.book0 / 60);
@@ -108,6 +109,7 @@ GP.companyMonth = function (c) {
     else if (e === 2) { c.ev.viral = 1; c.brand = Math.min(98, c.brand + 8); c.lastEv = 'Recensione virale: domanda in aumento per un mese'; }
     else if (e === 3) { c.ev.sup = 3; c.lastEv = 'Rincaro delle materie prime: costi variabili +12% per 3 mesi'; }
     else if (e === 4) { const g = Math.round(c.emp * T.sal * .8 / 1000) * 1000; c.cash += g; c.lastEv = 'Bando pubblico vinto: contributo di ' + M.f.eur(g); }
+    else if (e === 5 && this.rvOn && this.rvOn(c)) { const R = this.rvEntry(c, true); c.lastEv = R.n + ' apre vicino a te: ora hai ' + c.rv.length + ' concorrenti in zona'; }
     else if (e === 5) { c.ev.rival = c.brand >= 55 ? 2 : 4; c.lastEv = 'Un concorrente apre vicino a te: domanda −10% per ' + c.ev.rival + ' mesi' + (c.brand >= 55 ? ' (il tuo marchio forte limita il danno)' : ''); }
     else if (e === 6) { const cost = this.riskCost(c, Math.round(Math.max(6000, .02 * m.rev) / 1000) * 1000); c.cash -= cost; c.lastEv = 'Controllo fiscale: regolarizzazioni e consulenti per ' + M.f.eur(cost); }
     else if (e === 7) { c.ev.wage = 6; c.lastEv = 'Pressione sui salari: stipendi +6% per 6 mesi'; }
@@ -138,8 +140,11 @@ GP.hire = function (c, n) {
   if (n > 0 && c.cash < cost) return { ok: false, msg: 'La società non ha cassa sufficiente' };
   c.cash -= cost; c.emp += n; this.refreshCompany(c); this.dirty = true; return { ok: true, cost };
 };
+/* v3.42 (partite nuove, ext 52): ricerca, pubblicità e automazione costano di più a chi ha molte sedi; prima una rete di 10 sedi spendeva quanto un negozio solo */
+GP.coRefRev = function (c) { const T = M.CTYPES[c.type]; return T.mkt * T.refP * this.w.cpi * .5 * (this.st.ext >= 52 && !c.hired && c.sites > 1 ? Math.pow(c.sites, .7) : 1); };
+GP.autoCost = function (c) { const T = M.CTYPES[c.type]; return Math.round(T.start * .25 * (1 + .5 * c.auto) * (this.st.ext >= 52 && !c.hired && c.sites > 1 ? Math.pow(c.sites, .6) : 1) / 1000) * 1000; };
 GP.capex = function (c, what) {
-  const T = M.CTYPES[c.type]; const cost = what === 'auto' ? Math.round(T.start * .25 * (1 + .5 * c.auto) / 1000) * 1000 : Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
+  const T = M.CTYPES[c.type]; const cost = what === 'auto' ? this.autoCost(c) : Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
   if (what === 'auto' && c.auto >= 5) return { ok: false, msg: 'Automazione già al massimo' };
   if (what === 'site' && c.sites >= 100) return { ok: false, msg: 'Massimo 100 sedi' };
   if (c.cash < cost) return { ok: false, msg: 'Servono ' + M.f.eur(cost) + ' in cassa nella società' };

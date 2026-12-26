@@ -18,8 +18,8 @@
     if (!this.strOn() || !this.p.companies.includes(c)) return;
     if (c.ln > 0 && c.shock !== s0) c.shock = clp(1 + (c.shock - 1) * this.strFx(c).vol, .85, 1.15); /* la diversificazione smorza la variabilità della domanda (nessun nuovo numero casuale) */
   };
-  GP.strLaunchCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(15000 * this.w.cpi, 0.9 * m.rev) / 1000) * 1000; };
-  GP.strRenewCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(6000 * this.w.cpi, .5 * m.rev) / 1000) * 1000; };
+  GP.strLaunchCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(15000 * this.w.cpi, (this.st.ext >= 52 && !c.hired ? 1.7 : 0.9) * m.rev) / 1000) * 1000; };
+  GP.strRenewCost = function (c) { const m = c.m || this.companyMetrics(c); return Math.round(Math.max(6000 * this.w.cpi, (this.st.ext >= 52 && !c.hired ? .8 : .5) * m.rev) / 1000) * 1000; };
   const spend = (g, c, cost) => { c.cash -= cost; c.book += cost; c.book0 += cost; g.refreshCompany(c); g.dirty = true; };
   GP.strLaunch = function (c) {
     if (!this.strOn()) return { ok: false, msg: 'Non disponibile in questa partita' }; if ((c.ln || 0) >= MAXL) return { ok: false, msg: 'Hai già il massimo di linee di prodotto' };
