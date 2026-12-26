@@ -4417,8 +4417,10 @@ GP.ceoRun = function (c) {
   const ce = c.ceo; if (!ce || !ce.aut) return; const P = M.CEOP[ce.p || 0], T = M.CTYPES[c.type], r = this.rng, s = ce.q / 100, err = (1 - s) * P.mis, PO = this.coPos(c);
   let m = this.companyMetrics(c); const res = this.coReserve(c), acts = [];
   // prezzo
-  const p0 = c.price; let best = p0, bv = m.ebitda;
-  for (const k of [.9, .95, .98, 1.03, 1.06, 1.1]) { c.price = p0 * k; const x = this.companyMetrics(c).ebitda; if (x > bv) { bv = x; best = c.price; } }
+  /* ext 52: ogni prezzo si valuta con il personale che servirebbe; prima, dopo qualche dimissione, l'AD alzava il prezzo per riempire i posti rimasti, i clienti calavano, non riassumeva più e la società si restringeva da sola */
+  const perP = T.prod * PO.pr * (1 + .22 * c.auto), ebAt = y => { if (!(this.st.ext >= 52) || c.hired) { c.price = y; return this.companyMetrics(c).ebitda; } const z = Object.assign({}, c, { price: y }); z.emp = Math.max(1, Math.ceil(this.companyMetrics(z).demand * (1 + P.sl) / perP)); return this.companyMetrics(z).ebitda; };
+  const p0 = c.price; let best = p0, bv = this.st.ext >= 52 && !c.hired ? ebAt(p0) : m.ebitda;
+  for (const k of [.9, .95, .98, 1.03, 1.06, 1.1]) { const x = ebAt(p0 * k); if (x > bv) { bv = x; best = p0 * k; } }
   let np = p0 + (best - p0) * (.5 + .4 * s); np *= 1 + (P.pm - 1) * .25 + err * .02 * r.n(); const rp = T.refP * this.w.cpi * PO.pm; np = M.clamp(np, rp * .6, rp * 1.9); c.price = +np.toFixed(np < 10 ? 3 : 2);
   if (Math.abs(c.price / p0 - 1) > .03) acts.push((c.price > p0 ? 'alzato' : 'abbassato') + ' il prezzo del ' + Math.round(Math.abs(c.price / p0 - 1) * 100) + '%');
   m = this.companyMetrics(c);
