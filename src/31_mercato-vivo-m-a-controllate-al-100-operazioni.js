@@ -433,8 +433,8 @@
     const fl = Math.round(.02 * T.mkt * T.refP * this.w.cpi / 100) * 100;
     if (m.util < .75 && c.cash > res * 1.2 && m.rev > 0) { const nm = Math.min(Math.round(c.mkt * 1.2 / 100) * 100, Math.round(.08 * m.rev / 100) * 100); if (nm > c.mkt) { acts.push('marketing da ' + M.f.eur(c.mkt) + ' a ' + M.f.eur(nm) + ' al mese per sostenere la domanda'); c.mkt = nm; } }
     else if (m.util > .98 && c.mkt > fl * 1.5) { const nm = Math.max(fl, Math.round(c.mkt * .85 / 100) * 100); acts.push('taglia il marketing a ' + M.f.eur(nm) + ': la capacità è già piena'); c.mkt = nm; }
-    m = this.companyMetrics(c); const cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
-    if (m.util > .95 && c.sites < ce.maxS && c.cash > cost * 1.5 + res && r.u() < P.g * .5 * (.4 + s)) { const o = this.capex(c, 'site'); if (o.ok) acts.push('apre una nuova sede (' + c.sites + ') con la cassa disponibile'); }
+    m = this.companyMetrics(c); const cost = this.siteCost(c);
+    if (m.util > .95 && c.sites < ce.maxS && c.cash > cost * 1.5 + res && r.u() < P.g * .5 * (.4 + s) && this.siteOk(c)) { const o = this.capex(c, 'site'); if (o.ok) acts.push('apre una nuova sede (' + c.sites + ') con la cassa disponibile'); }
     if (false && P.g >= .5 && !c.listed && r.u() < P.g * .12 && this.p.offers && this.p.offers.length) {
       let bi = -1, bs = -1; this.p.offers.forEach((o, i) => { const fit = (o.c.type === c.type ? 1.3 : 1) * o.ebA / Math.max(1, o.ask); if (o.ask <= (c.cash - res) * .85 && fit > bs) { bs = fit; bi = i; } });
       if (bi >= 0) { const nm = this.p.offers[bi].c.name, ask = this.p.offers[bi].ask, rr = this.buyOfferInto(bi, c.id, false); if (rr.ok) acts.push('rileva ' + nm + ' per ' + M.f.eur(ask)); }
@@ -518,9 +518,9 @@
   GP.ceoRun = function (c) {
     cr2.call(this, c); const ce = c.ceo; if (!ce || !ce.aut || !(c.inv > 1000) || !this.p.companies.includes(c)) return;
     c.inv = Math.min(c.inv, Math.max(0, c.cash)); const T = M.CTYPES[c.type], acts = []; let m = this.companyMetrics(c); const P = M.CEOP[ce.p || 0];
-    const cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
+    const cost = this.siteCost(c);
     const age = this.w.day - ((c.invD || 0) - 252), uT = age > 63 ? .55 : .8;
-    if (c.sites < ce.maxS && m.util > uT && c.inv >= cost * .9 && c.cash >= cost) { const o = this.capex(c, 'site'); if (o.ok) acts.push('investe il fondo della holding in una nuova sede (' + c.sites + ')'); }
+    if (c.sites < ce.maxS && m.util > uT && c.inv >= cost * .9 && c.cash >= cost && this.siteOk(c)) { const o = this.capex(c, 'site'); if (o.ok) acts.push('investe il fondo della holding in una nuova sede (' + c.sites + ')'); }
     else if (c.auto < 5 && m.util > (age > 63 ? .4 : .7)) { const o = this.capex(c, 'auto'); if (o.ok) acts.push('investe il fondo della holding in automazione (' + c.auto + '/5)'); }
     else if (c.debt > 0) { const x = Math.min(c.debt, c.inv); if (x > 0 && this.repay(c, x).ok) { c.inv -= x; acts.push('usa il fondo della holding per rimborsare ' + M.f.eur(x) + ' di debito'); } }
     else if (m.util < .9 && m.rev > 0) { const nm = Math.min(Math.round(c.mkt * 1.25 / 100) * 100, Math.round(.1 * m.rev / 100) * 100); if (nm > c.mkt) { c.inv = Math.max(0, c.inv - (nm - c.mkt) * 6); acts.push('porta il marketing a ' + M.f.eur(nm) + ' al mese con il fondo della holding'); c.mkt = nm; } }

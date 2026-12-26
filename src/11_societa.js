@@ -29,7 +29,7 @@ GP.companyMetrics = function (c) {
   const attract = (SX ? SX.at : 1) * Math.min(4, Math.pow(Math.max(5, c.quality) / 50, .9) * (1 + c.brand / 100 * .9) / Math.pow(c.price / refP, T.e) * (this.st.ext >= 17 && c.price / refP > 1.0 ? Math.pow(1.0 / (c.price / refP), 10) : 1) * (1 + ((c.ceo ? c.ceo.q : 50) - 50) / 450) * (1 + .04 * ((c.team && c.team.cmo) || 0)));
   const posF = PO.rq ? Math.min(1, Math.pow(Math.max(5, c.quality) / PO.rq, 2.2)) * Math.min(1, Math.pow((c.brand + 8) / (PO.rb + 8), 1.3)) : 1;
   const RX = c.rv ? this.rvFx(c, attract * posF) : null; /* concorrenti (ext 52): assenti = conti identici a prima */
-  const demand = msize * attract * posF * c.shock * (ev.viral > 0 ? 1.12 : 1) * (ev.rival > 0 ? .9 : 1) * (c.integ > 0 ? .95 : 1) * (c.rivF || 1) * (SX ? SX.lc : 1) * (GX ? GX.dm : 1) * (RX ? RX.d : 1);
+  const demand = msize * attract * posF * c.shock * (ev.viral > 0 ? 1.12 : 1) * (ev.rival > 0 ? .9 : 1) * (c.integ > 0 ? .95 : 1) * (c.rivF || 1) * (SX ? SX.lc : 1) * (GX ? GX.dm : 1) * (RX ? RX.d * RX.s : 1);
   const PX = this.pplFx ? this.pplFx(c) : null; /* persone (ext 48): clima, formazione, politica salariale */
   const cap = c.emp * T.prod * PO.pr * (1 + .22 * c.auto) * (ev.strike > 0 ? .8 : 1) * (ev.brk > 0 ? .85 : 1) * (c.hrs ? 1.15 : 1) * (PX ? PX.pm : 1);
   const units = Math.min(demand, cap), prem = demand > cap * 1.02 ? M.clamp(.005 * (c.quality - 45) + .003 * (c.brand - 20), -.1, .22) : 0; let rev = units * c.price * (1 + prem); /* con la capacità piena, qualità e marca si trasformano in prezzo */
@@ -40,7 +40,7 @@ GP.companyMetrics = function (c) {
   const rev0 = rev; rev += roy;
   const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0) + (PX ? PX.extra : 0) + (SX ? SX.cx * rev0 : 0) + (this.riskPrem ? this.riskPrem(c) * rev0 : 0) + (RX ? RX.cx * rev0 : 0) + (GX ? GX.a + GX.cx * rev0 - GX.ad * (1500 * cpi + .03 * rev0) : 0);
   const ebitda = rev - varc - sal - rent - admin - c.mkt - c.rnd;
-  const dep = this.st.ext >= 52 ? Math.min(Math.max(0, c.book), c.book0 / 60) : c.book0 / 60; /* ext 52: ciò che è già ammortizzato non pesa più sull'utile */ const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) * (GX ? GX.i : 1) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
+  const dep = this.st.ext >= 52 ? Math.min(Math.max(0, c.book), c.book0 / 96) : c.book0 / 60; /* ext 52: ammortamento in 8 anni; ciò che è già ammortizzato non pesa più sull'utile */ const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) * (GX ? GX.i : 1) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
   const pxs = M.clamp(.005 * (c.quality - 45) + .003 * (c.brand - 20), -.1, .22), avr = .03 + (SX ? SX.cx : 0) + (this.riskPrem ? this.riskPrem(c) : 0) + (RX ? RX.cx : 0) + (GX ? GX.cx - .03 * GX.ad : 0); /* servono ai conti dell'estero */
   return { rvd: RX ? RX.d : 0, pxs, avr, roy, frSup, fr, cxl, posF, refP, demand, cap, units, util: cap > 0 ? units / cap : 0, rev, varc, sal, rent, admin, ebitda, dep, interest, ebt, tax, net: ebt - tax, cf: ebitda - interest - tax, attract, margin: rev > 0 ? ebitda / rev : 0 };
 };
@@ -98,7 +98,7 @@ GP.companyMonth = function (c) {
   const refRev = this.coRefRev(c);
   const qT = 30 + this.coPos(c).q + 65 * (1 - Math.exp(-c.rnd / (M.QK * (.12 * refRev + 8000)))) - 5 * (c.fr || 0) / ((c.fr || 0) + 25) + (c.sup === 1 ? -4 : c.sup === 2 ? 5 : 0) + (c.gfx ? c.gfx.q : 0); c.quality = M.clamp(c.quality + .08 * (qT - c.quality), 5, 99);
   const bT = 8 + 85 * (1 - Math.exp(-c.mkt / (M.QK * (.08 * refRev + 5000)))) + (c.sup === 2 ? 3 : 0) + (c.gfx ? c.gfx.b : 0); c.brand = M.clamp(c.brand + .06 * (bT - c.brand), 0, 98);
-  c.book = Math.max(0, c.book - c.book0 / 60);
+  c.book = Math.max(0, c.book - c.book0 / (this.st.ext >= 52 ? 96 : 60));
   c.shock = M.clamp(1 + .05 * r.n(), .85, 1.15);
   for (const k of ['strike', 'viral', 'sup', 'rival', 'wage', 'brk']) if (c.ev[k] > 0) c.ev[k]--;
   c.ev.demand = 0;
@@ -142,9 +142,11 @@ GP.hire = function (c, n) {
 };
 /* v3.42 (partite nuove, ext 52): ricerca, pubblicità e automazione costano di più a chi ha molte sedi; prima una rete di 10 sedi spendeva quanto un negozio solo */
 GP.coRefRev = function (c) { const T = M.CTYPES[c.type]; return T.mkt * T.refP * this.w.cpi * .5 * (this.st.ext >= 52 && !c.hired && c.sites > 1 ? Math.pow(c.sites, .7) : 1); };
-GP.autoCost = function (c) { const T = M.CTYPES[c.type]; return Math.round(T.start * .25 * (1 + .5 * c.auto) * (this.st.ext >= 52 && !c.hired && c.sites > 1 ? Math.pow(c.sites, .6) : 1) / 1000) * 1000; };
+GP.autoCost = function (c) { const T = M.CTYPES[c.type]; return Math.round(T.start * .25 * (1 + .5 * c.auto) * (this.st.ext >= 52 && !c.hired ? this.w.cpi * Math.pow(c.sites, .6) : 1) / 1000) * 1000; };
+/* costo di una sede in più; nelle partite nuove (ext 52) segue l'inflazione, come l'automazione */
+GP.siteCost = function (c) { const T = M.CTYPES[c.type]; return Math.round(T.start * (1 + .1 * (c.sites - 1)) * (this.st.ext >= 52 && !c.hired ? this.w.cpi : 1) / 1000) * 1000; };
 GP.capex = function (c, what) {
-  const T = M.CTYPES[c.type]; const cost = what === 'auto' ? this.autoCost(c) : Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
+  const T = M.CTYPES[c.type]; const cost = what === 'auto' ? this.autoCost(c) : this.siteCost(c);
   if (what === 'auto' && c.auto >= 5) return { ok: false, msg: 'Automazione già al massimo' };
   if (what === 'site' && c.sites >= 100) return { ok: false, msg: 'Massimo 100 sedi' };
   if (c.cash < cost) return { ok: false, msg: 'Servono ' + M.f.eur(cost) + ' in cassa nella società' };

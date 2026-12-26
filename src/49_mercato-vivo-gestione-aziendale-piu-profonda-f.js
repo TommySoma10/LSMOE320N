@@ -12,7 +12,7 @@
   /* vista per sede: valori medi di una sede, costo e rientro stimato di una nuova sede */
   GP.coSiteView = function (c) {
     const T = M.CTYPES[c.type], m = this.companyMetrics(c), n = Math.max(1, c.sites);
-    const cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000, per = m.ebitda / n; let marg = Math.max(0, per * .7);
+    const cost = this.siteCost(c), per = m.ebitda / n; let marg = Math.max(0, per * .7);
     if (this.rvOn && this.rvOn(c) && this.strBest) marg = Math.max(0, this.strBest(Object.assign({}, c, { sites: c.sites + 1 })).m.ebitda - this.strBest(c).m.ebitda); /* ext 52: una sede in più al netto di concorrenza, personale e costi comuni, a regime */
     const pb = marg > 0 ? cost / marg + (c.rv ? 5 : 0) : null;
     let tip; if (m.util > .93) tip = 'La capacità è quasi piena: una nuova sede o i turni estesi aumentano le vendite.'; else if (m.util < .65) tip = 'La capacità è sottoutilizzata: prima di aprire altre sedi aumenta la domanda (marketing, prezzo, qualità).'; else tip = 'La capacità è in equilibrio.';
@@ -30,8 +30,8 @@
     cr.call(this, c); const ce = c.ceo; if (!ce || !ce.aut || this.st.ext < 34 || !this.p.companies.includes(c)) return;
     const P = M.CEOP[ce.p || 0], T = M.CTYPES[c.type], r = this.rng, s = ce.q / 100, res = this.coReserve(c), acts = []; let m = this.companyMetrics(c);
     c.utE = c.utE === undefined ? m.util : c.utE * .6 + m.util * .4;
-    const h = c.hist.slice(-3), prof = h.length >= 3 && h.every(x => x.net > 0), cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
-    const per = Math.max(1, m.ebitda / Math.max(1, c.sites)) * .7, pb = cost / per, lim = 24 + 60 * P.g * (.6 + .4 * s);
+    const h = c.hist.slice(-3), prof = h.length >= 3 && h.every(x => x.net > 0), cost = this.siteCost(c);
+    const per = Math.max(1, m.ebitda / Math.max(1, c.sites)) * .7, pb = c.rv && this.rvOn(c) ? this.coSiteView(c).pb || 999 : cost / per, lim = 24 + 60 * P.g * (.6 + .4 * s);
     if (prof && c.sites < ce.maxS && c.utE > .84 && pb < lim && r.u() < .25 + .4 * P.g) {
       if (c.cash - cost < res * .5 && P.debt > 0 && c.ebA > 0) { const x = Math.min(this.maxDebt(c) * P.debt * .6, cost); if (x > 0) this.borrow(c, x); }
       const o = this.capex(c, 'site'); if (o.ok) acts.push('apre una nuova sede (' + c.sites + '): rientro stimato in ' + Math.round(pb) + ' mesi');

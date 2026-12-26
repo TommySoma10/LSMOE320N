@@ -418,8 +418,8 @@ GP.ceoRun = function (c) {
   if (c.cash > res * .5 || m.ebitda > 0) { c.rnd = Math.max(fl, Math.round(nq * sc / 100) * 100); c.mkt = Math.max(fl, Math.round(nb * sc / 100) * 100); }
   m = this.companyMetrics(c);
   // espansione
-  const h = c.hist.slice(-3), prof = h.length >= 3 && h.every(x => x.net > 0), cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
-  if (prof && m.util > .93 && c.sites < ce.maxS && r.u() < P.g * (.35 + .5 * s)) {
+  const h = c.hist.slice(-3), prof = h.length >= 3 && h.every(x => x.net > 0), cost = this.siteCost(c);
+  if (prof && m.util > .93 && c.sites < ce.maxS && r.u() < P.g * (.35 + .5 * s) && this.siteOk(c)) {
     if (c.cash - cost < res * P.cashK * .5 && P.debt > 0 && c.ebA > 0) { const x = Math.min(this.maxDebt(c) * P.debt * .6, cost); if (x > 0) this.borrow(c, x); }
     const o = this.capex(c, 'site'); if (o.ok) acts.push('aperta una nuova sede (' + c.sites + ')');
   } else if (m.util > .9 && c.auto < 5 && r.u() < P.au * .5) { const o = this.capex(c, 'auto'); if (o.ok) acts.push('investito in automazione (' + c.auto + '/5)'); }

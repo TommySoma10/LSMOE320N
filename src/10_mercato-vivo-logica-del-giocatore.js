@@ -224,8 +224,8 @@ GP.checkOrders = function () {
 };
 GP.marginCheck = function () {
   const p = this.p; let eq = this.equity(), gr = this.gross();
-  if (gr < 1) { if (p.cash < 0 && !(p.futs && p.futs.length) && !(p.opts && p.opts.length) && !Object.keys(p.pos).length && !this._neg) { this._neg = 1; this.say('Protezione dal saldo negativo: il broker azzera il debito residuo (come per i clienti retail europei)', 'mid'); p.cash = 0; } return; }
-  this._neg = 0;
+  if (gr < 1) { if (p.cash < 0 && !(p.futs && p.futs.length) && !(p.opts && p.opts.length) && !Object.keys(p.pos).length && !p.nbp) { p.nbp = 1; /* salvato con la partita: prima ricaricare cancellava di nuovo il debito */ this.say('Protezione dal saldo negativo: il broker azzera il debito residuo (come per i clienti retail europei)', 'mid'); p.cash = 0; } return; }
+  if (p.nbp) delete p.nbp;
   if (eq < .15 * gr) {
     this.say('Margin call: le posizioni vengono ridotte automaticamente', 'dn');
     this._force = 1; for (const f of this.p.futs.slice()) this.closeFut(f.id); for (const o of this.p.opts.slice()) if (o.q < 0) this.closeOpt(o.id); this._force = 0;

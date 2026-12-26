@@ -91,7 +91,7 @@
     const T = M.CTYPES[c.type], K = fot(c.type), C = M.FCT[o.ct], ev = this.foEv(o.ct, K.g), w = this.w, cpi = w.cpi, PO = this.coPos(c), GX = c.gfx, made = K.g === 'b' ? o.md === 2 : o.md >= 1; // made: lavoro svolto sul posto
     const open = w.day >= (o.op || 0), r0 = this.foScale(T), hdg = c.foh ? .2 : 1, fx = 1 + (this.foFx(o.ct) / (o.fxr || this.foFx(o.ct)) - 1) * hdg, pl = Math.pow(C.pl, K.pe), n = Math.max(1, o.n || 1), push = o.push === undefined ? 1 : o.push;
     const S = o.md === 0 ? Math.pow(C.sz, .6) * K.xp * (1 + .35 * (siteF(Math.min(c.sites, 12)) - 1)) : siteF(n) / (1 + (n - 1) / (16 * C.sz)) * Math.pow(C.sz, .12), tar = this.foTar(o.ct) + ev.tar, tg = K.g === 'b' && !made ? tar : 0;
-    const at = Math.min(4, b.attract * (1 + o.br / 100 * .9) / (1 + c.brand / 100 * .9)) * Math.pow(1 + .5 * tg, -T.e) / C.kp;
+    const at = Math.min(4, b.attract * (1 + o.br / 100 * .9) / (1 + c.brand / 100 * .9)) * (c.rv ? this.rvSat(c.quality, o.br) : 1) * Math.pow(1 + .5 * tg, -T.e) / C.kp;
     const SX = this.strFx ? this.strFx(c) : null, D = open ? T.mkt * K.fit * REACH[K.g === 'b' ? o.md : o.md ? 2 : 0] * S * PO.sz * (SX ? SX.ms * SX.lc : 1) * at * b.posF * ev.dm * (o.af || this.foAff(c.type, o.ct)) * (.15 + .85 * o.mt) : 0;
     const units = made ? D : D * (ratio === undefined ? 1 : ratio), P = c.price * pl * fx, rev = units * P, vcu = b.units > 1e-9 ? b.varc / b.units : T.vc * cpi * PO.vc;
     let varc, sal = 0, rent = 0, staff = 0, adm = 0;

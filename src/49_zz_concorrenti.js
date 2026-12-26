@@ -19,34 +19,42 @@
     { k: 'new', n: 'Nuovo arrivato', d: 'Parte piccolo e aggressivo: può sfondare o sparire in fretta.', q: 52, b: 16, p: .94, ex: 1.1, wr: .9, po: 1.6, nm: ['Nuova #', '# Lab', '# Next'] }
   ];
   M.FID = [{ n: 'Nessuno', c: 0, e: 0 }, { n: 'Base', c: .008, e: .16 }, { n: 'Completo', c: .018, e: .28 }]; /* costo sui ricavi, riduzione dei clienti persi */
-  M.RVLOC = 1; M.RVRMP = [.75, .86]; /* sede nuova: parte al 25% e recupera il 14% del divario al mese (circa un anno per andare a regime) */
+  M.RVLOC = 1; M.RVROI = .5; M.RVRMP = [.75, .86]; /* sede nuova: parte al 25% e recupera il 14% del divario al mese (circa un anno per andare a regime) */
   GP.rvOn = function (c) { return this.st.ext >= 52 && !(c && c.hired); };
   const H = (g, c, R, k) => hu(g.st.seed ^ 0x52C0B, c.id * 977 + (R ? R.id : 0) * 31 + k, Math.floor(g.w.day / 21)), N = (g, c, R, k) => clp(hn(g.st.seed ^ 0x52C1D, c.id * 977 + (R ? R.id : 0) * 31 + k, Math.floor(g.w.day / 21)), -2.5, 2.5);
   /* forza dell'offerta di un concorrente, con la stessa formula delle tue società */
   const str = GP.rvA = function (T, R) { return Math.pow(Math.max(5, R.q) / 50, .9) * (1 + R.b / 100 * .9) / Math.pow(R.p, T.e); };
-  const cov = (R, n) => Math.min(1, R.o * R.s / Math.max(1, n));
+  /* qualità e marca attirano clienti con rendimenti decrescenti: la zona non è infinita (1 = offerta discreta: qualità 48, marca 27) */
+  const Q0 = 1.2, QS = M.RVQS = 1.4, qa = (q, b) => Math.pow(Math.max(5, q) / 50, .9) * (1 + b / 100 * .9); GP.rvSat = function (q, b) { return (Q0 + QS) / (qa(q, b) + QS); };
+  const cov = (R, n) => Math.min(1, R.o * Math.pow(R.s / Math.max(1, n), .6)); /* le sedi lontane dalle tue pesano sempre meno */
   /* clienti persi verso i concorrenti rispetto alla tua offerta (pura) */
-  GP.rvX = function (c, a) { const T = M.CTYPES[c.type]; let x = 0; for (const R of c.rv) x += cov(R, c.sites) * str(T, R); return (x * (1 - M.FID[c.fid || 0].e) + this.rvLoc(c)) / Math.max(.25, a); };
-  /* ogni nuova zona ha già i suoi operatori: più ti allarghi, più clienti devi strappare a qualcuno (una sede sola: 0) */
-  GP.rvLoc = function (c) { return M.RVLOC * (1 - Math.pow(Math.max(1, c.sites), -.6)); };
-  /* fattore di domanda: 1 = concorrenza normale; a = forza della tua offerta (attrattività) */
-  GP.rvCF = function (c, a) { return (1 + Z + X0) / (1 + Z + this.rvX(c, a)); };
-  GP.rvFx = function (c, a) { return this.st.ext >= 52 && c.rv && !c.hired ? { d: this.rvCF(c, a), cx: M.FID[c.fid || 0].c } : null; };
-  /* quote del mercato vicino a te: tu, ogni concorrente, gli altri piccoli operatori (somma 1) */
-  GP.rvShare = function (c) { const T = M.CTYPES[c.type], a = this.rvMe(c), k = 1 - M.FID[c.fid || 0].e, L = (c.rv || []).map(R => ({ R, v: cov(R, c.sites) * str(T, R) * k / Math.max(.25, a) })), lo = this.rvLoc(c) / Math.max(.25, a), t = 1 + Z + lo + L.reduce((s, x) => s + x.v, 0); for (const x of L) x.v /= t; return { me: 1 / t, ot: (Z + lo) / t, L: L.sort((x, y) => y.v - x.v) }; };
+  GP.rvX = function (c, a) { const T = M.CTYPES[c.type]; let x = 0; for (const R of c.rv) x += cov(R, c.sites) * str(T, R); return x * (1 - M.FID[c.fid || 0].e) / Math.max(.25, a); };
+  /* ogni nuova zona ha già i suoi operatori, e le zone migliori si prendono per prime (una sede sola: 0) */
+  GP.rvLoc = function (c) { return c.sites > 1 ? M.RVLOC * lOf(M.CTYPES[c.type]) * (1 - Math.pow(c.sites, -.6)) / .713 : 0; };
+  const sf = n => 1 + .65 * (Math.pow(Math.max(.5, n), .9) - 1); /* stesso mercato per numero di sedi di companyMetrics */
+  /* fattore di domanda: 1 = concorrenza normale; a = forza della tua offerta (attrattività). La prima sede sente solo i concorrenti, quelle aggiunte anche chi c'era già sul posto */
+  GP.rvCF = function (c, a) { const t = 1 + Z + this.rvX(c, a), k = 1 + Z + X0, f0 = k / t, S = sf(c.rmp ? c.sites - c.rmp : c.sites); return S > 1 ? (f0 + (S - 1) * k / (t + this.rvLoc(c) / Math.max(.25, a))) / S : f0; };
+  GP.rvFx = function (c, a) { return this.st.ext >= 52 && c.rv && !c.hired ? { d: this.rvCF(c, a), s: this.rvSat(c.quality, c.brand), cx: M.FID[c.fid || 0].c } : null; };
+  /* quote del mercato vicino a te: tu, ogni concorrente, gli altri operatori (somma 1) */
+  GP.rvShare = function (c) { const T = M.CTYPES[c.type], a = this.rvMe(c), k = 1 - M.FID[c.fid || 0].e, t = (1 + Z + X0) / this.rvCF(c, a), L = (c.rv || []).map(R => ({ R, v: cov(R, c.sites) * str(T, R) * k / Math.max(.25, a) / t })); return { me: 1 / t, ot: 1 - 1 / t - L.reduce((s, x) => s + x.v, 0), L: L.sort((x, y) => y.v - x.v) }; };
   GP.rvQuota = function (m) { return m.rvd / (1 + Z + X0); }; /* la stessa quota «tua» di rvShare, dai conti già fatti */
   GP.rvMe = function (c) { const m = c.m && c.m.attract ? c.m : this.companyMetrics(c); return m.attract * (m.posF || 1); };
   /* conti mensili di un concorrente (puri): ricavi, utile operativo, rendimento annuo sul capitale investito. ovA = concorrenza che trova intorno */
-  const econ = (T, R, ovA, K, dem) => {
-    const A = str(T, R), cf = K * (2.3 + .36) / (2.3 + ovA / Math.max(.25, A)), n = (1 + .65 * (Math.pow(R.s, .9) - 1)) / R.s * R.s, u = T.mkt * dem * A * cf * n, rev = u * T.refP * R.p, vf = 1 + .8 * (R.p - 1) + (R.q - 50) * .002, rr = T.mkt * T.refP * .5, lg = x => -Math.log(1 - clp(x, 0, .97)) * M.QK;
-    const pre = rev * .96 - u * (T.vc * vf + T.sal / T.prod * 1.15) - R.s * T.rent - 1500, bud = Math.min(lg((R.q - 30) / 65) * (.12 * rr + 8000) + lg((R.b - 8) / 85) * (.08 * rr + 5000), .03 * rev + .5 * Math.max(0, pre)), eb = pre - bud, inv = T.start * R.s * (1 + .05 * (R.s - 1));
+  const econ = (T, R, ovA, K, dem, dv) => { // dv: catena già sviluppata (automazione 3, due linee), serve solo a tarare lOf
+    const A = str(T, R), cf = K * GP.rvSat(R.q, R.b) * (2.3 + .36) / (2.3 + ovA / Math.max(.25, A)), n = (1 + .65 * (Math.pow(R.s, .9) - 1)) / R.s * R.s, u = T.mkt * dem * A * cf * n * (dv ? 1.2 : 1), rev = u * T.refP * R.p, vf = 1 + .8 * (R.p - 1) + (R.q - 50) * .002, rr = T.mkt * T.refP * .5, lg = x => -Math.log(1 - clp(x, 0, .97)) * M.QK;
+    const pre = rev * .96 - u * (T.vc * vf * (dv ? .91 : 1) + T.sal / T.prod * (dv ? .7 : 1.15)) - R.s * T.rent - 1500, bud = Math.min(lg((R.q - 30) / 65) * (.12 * rr + 8000) + lg((R.b - 8) / 85) * (.08 * rr + 5000), .03 * rev + .5 * Math.max(0, pre)), eb = pre - bud, inv = T.start * R.s * (1 + .05 * (R.s - 1));
     return { A, u, rev, eb, inv, roi: eb * 12 / inv };
   };
   /* nel settore, in media, un concorrente guadagna il giusto (17% l'anno): se no ne sarebbero arrivati altri. Ogni attività ha quindi la sua affluenza di pareggio */
   const kOf = T => { if (T._rk) return T._rk; const R = { q: 55, b: 42, p: .98, s: 1 }; let a = .2, b = 6; for (let i = 0; i < 40; i++) { const k = (a + b) / 2; if (econ(T, R, .36, k, 1).roi < .17) a = k; else b = k; } return T._rk = Math.pow((a + b) / 2, M._rkP || .5); };
+  /* operatori già presenti nelle nuove zone: tanti quanti bastano perché una catena discreta di 8 sedi renda circa M.RVROI l'anno; dove si guadagna di più ce ne sono di più */
+  const lOf = T => {
+    if (T._rl !== undefined) return T._rl; const R = { q: 62, b: 45, p: .98, s: 8 }; let a = .1, b = 1.4; for (let i = 0; i < 40; i++) { const k = (a + b) / 2; if (econ(T, R, .36, k, 1, 1).roi < M.RVROI) a = k; else b = k; }
+    const A = str(T, R), S = sf(8), f = ((a + b) / 2 * S - 2.45 / (2 + .2 / A)) / (S - 1); return T._rl = clp(A * (2.45 / Math.max(.05, f) - 2) - .2, .3, 9);
+  };
   GP.rvEcon = function (c, R, a) {
     const T = M.CTYPES[c.type], w = this.w; if (a === undefined) a = this.rvMe(c); let x = a; for (const Q of c.rv || []) if (Q !== R) x += .5 * cov(Q, c.sites) * str(T, Q);
-    const e = econ(T, R, Math.min(1, R.o * c.sites / R.s) * x, kOf(T), w.demand); return { A: e.A, u: e.u, rev: e.rev * w.cpi, eb: e.eb * w.cpi, roi: e.roi, inv: e.inv, emp: Math.max(1, Math.round(e.u / T.prod * 1.07)) };
+    const e = econ(T, R, Math.min(1, R.o * Math.pow(c.sites / R.s, .6)) * x, kOf(T), w.demand); return { A: e.A, u: e.u, rev: e.rev * w.cpi, eb: e.eb * w.cpi, roi: e.roi, inv: e.inv, emp: Math.max(1, Math.round(e.u / T.prod * 1.07)) };
   };
   const mk = (g, c, st, o) => { // crea un concorrente
     const S = M.RVS[st], id = c.rvi = (c.rvi || 0) + 1, r = new M.Rng((g.st.seed ^ 0x52C2F) + c.id * 7919 + id * 104729), stem = M.genStem(r, 'it');
@@ -57,7 +65,7 @@
   GP.rvInit = function (c) {
     if (!this.rvOn(c) || c.rv) return; const u = k => hu(this.st.seed ^ 0x52C33, c.id * 131 + k, c.type), n = u(1) < .4 ? 3 : 2, pool = [0, 1, 2, 3], L = []; c.rv = []; c.rvi = 0;
     for (let i = 0; i < n; i++) { const st = pool.splice(Math.floor(u(2 + i) * pool.length), 1)[0]; L.push(mk(this, c, st, { s: Math.max(1, Math.round(c.sites * (st === 3 ? 1.3 : .6) * (.6 + .8 * u(20 + i)))) })); }
-    c.rv = L; c.m = null; const m = this.companyMetrics(c), a = m.attract * (m.posF || 1), x = this.rvX(c, a) - this.rvLoc(c) / Math.max(.25, a), tgt = X0 * (.9 + .2 * u(9)); for (const R of L) R.o = clp(R.o * tgt / Math.max(.05, x), .04, .9); this.refreshCompany(c);
+    c.rv = L; c.m = null; const m = this.companyMetrics(c), a = m.attract * (m.posF || 1), x = this.rvX(c, a), tgt = X0 * (.9 + .2 * u(9)); for (const R of L) R.o = clp(R.o * tgt / Math.max(.05, x), .04, .9); this.refreshCompany(c);
   };
   /* rendimento annuo della società sul capitale che servirebbe per rifarla: è ciò che attira i concorrenti */
   GP.rvRoi = function (c) { const T = M.CTYPES[c.type]; return c.ebA / this.w.cpi / (T.start * c.sites * (1 + .05 * (c.sites - 1))); };
@@ -148,4 +156,13 @@
     if (mo % 3 === 2 && P.g >= .3 && this.ceoPw(ce).ac && !(c.integ > 0)) { const res = this.coReserve(c) * P.cashK * .6; let b = null; for (const R of c.rv) { const Q = this.rvQuote(c, R.id); if (!Q || Q.why || !(Q.gain > 0) || c.cash < Q.tot + res) continue; const pb = Q.tot / (Q.gain * .76); if (pb < 20 + 22 * P.g && (!b || pb < b.pb)) b = { R, pb, Q }; } if (b && this.rvBuy(c, b.R.id).ok) acts.push('compra il concorrente ' + b.R.n + ' per ' + E0(b.Q.ask) + ' (rientro stimato ' + Math.round(b.pb) + ' mesi)'); }
     if (acts.length) { this.ceoLog(c, acts.join(', ')); this.refreshCompany(c); }
   };
+  /* ---- successione: se l'AD autonomo si dimette, il consiglio ne nomina subito un altro dello stesso livello con gli stessi limiti (si può spegnere: ce.suc === 0) ---- */
+  const cm1 = GP.corpMonth; GP.corpMonth = function (c) {
+    const ce = c.ceo, r = cm1.apply(this, arguments); if (!ce || c.ceo || !ce.aut || ce.suc === 0 || this.st.ext < 52 || c.hired || !this.p.companies.includes(c)) return r;
+    const o = this.hireCeo(c, ce.q >= 90 ? 2 : ce.q >= 76 ? 1 : 0, ce.p || 0, true); if (o.ok && c.ceo) { for (const k of ['maxS', 'maxF', 'pay']) c.ceo[k] = ce[k]; if (ce.pw) c.ceo.pw = Object.assign({}, ce.pw); } else this.say(c.name + ' è rimasta senza guida: non ci sono soldi in cassa per scegliere un nuovo amministratore delegato', 'dn');
+    return r;
+  };
+  const cs1 = GP.ceoSet; GP.ceoSet = function (c, k, v) { if (k !== 'suc') return cs1.apply(this, arguments); if (!c.ceo) return { ok: false, msg: 'Nessun AD' }; if (v) delete c.ceo.suc; else c.ceo.suc = 0; this.dirty = true; return { ok: true }; };
+  /* un AD apre una sede solo se il rientro vero, al netto di concorrenza e costi comuni, sta nei suoi limiti */
+  GP.siteOk = function (c) { if (!this.rvOn(c) || !c.rv || !c.ceo) return true; const V = this.coSiteView(c), P = M.CEOP[c.ceo.p || 0]; return V.pb !== null && V.pb < 24 + 46 * P.g * (.6 + .4 * c.ceo.q / 100); };
 })();

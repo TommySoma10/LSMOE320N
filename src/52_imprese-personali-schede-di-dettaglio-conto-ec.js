@@ -128,6 +128,8 @@ function coLeversHtml(c) {
   h += `<div class="row" style="margin-top:10px"><span class="sp">Turni estesi <small class="mut">capacità +15%, stipendi +10%</small></span><button class="btn ${c.hrs ? '' : 'ghost'} sm" data-cset="hrs:${c.hrs ? 0 : 1}">${c.hrs ? 'Attivi' : 'Spenti'}</button></div></div>`;
   return h;
 }
+/* società guidata da un AD che ha lasciato da meno di due anni: nessuno decide più prezzi e personale */
+function coNoCeo(c) { return !c.ceo && !c.hired && !c.of && (c.log || []).some(x => /^AD: /.test(x.t) && G.w.day - x.d < 504); }
 /* ---- amministratore delegato: personalità e autonomia ---- */
 function coCeo(c) {
   const T = M.CTYPES[c.type], ce = c.ceo, st = coC[c.id] = coC[c.id] || { p: 0, t: 1, a: 1 }, m = c.m || G.companyMetrics(c);
@@ -142,6 +144,7 @@ function coCeo(c) {
       h += `<label class="f">Sedi proprie massime: <b>${ce.maxS}</b></label><div class="seg">${[-5, -1, 1, 5].map(k => `<button data-ceos="S${k}">${k > 0 ? '+' : '−'}${Math.abs(k)}</button>`).join('')}</div>`;
       h += `<label class="f" style="margin-top:8px">Affiliati massimi: <b>${ce.maxF}</b></label><div class="seg">${[-25, -5, 5, 25].map(k => `<button data-ceos="F${k}">${k > 0 ? '+' : '−'}${Math.abs(k)}</button>`).join('')}</div>`;
       if (!c.listed) h += `<div class="row" style="margin-top:8px"><button class="btn ${ce.pay ? '' : 'ghost'} sm" data-ceos="P">${ce.pay ? 'Distribuisce gli utili a te: sì' : 'Distribuisce gli utili a te: no'}</button></div>`;
+      if (G.st.ext >= 52) h += `<div class="row" style="margin-top:8px"><button class="btn ${ce.suc === 0 ? 'ghost' : ''} sm" data-ceos="X">${ce.suc === 0 ? 'Se si dimette ne scelgo io un altro' : 'Se si dimette lo sostituisce il consiglio: sì'}</button></div>`;
       h += ceoPwHtml(c);
       const L = (ce.act || []).slice(-6).reverse(); h += L.length ? `<div class="note" style="margin-top:8px"><b>Ultime decisioni</b>${L.map(x => `<br>• mese ${Math.max(1, Math.round(x.d / 21))}: ${esc(x.t)}`).join('')}</div>` : '<div class="note">Nessuna decisione ancora: l\'AD interviene alla fine di ogni mese.</div>';
     } else h += `<div class="note">Come consulente l'AD migliora domanda e costi in base all'abilità e riduce la complessità di molte sedi, ma le decisioni restano tue.</div>`;
