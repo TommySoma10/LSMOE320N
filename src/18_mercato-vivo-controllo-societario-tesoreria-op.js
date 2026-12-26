@@ -250,7 +250,7 @@ GP.corpDay = function () {
       else if (k === 'b') c.cash += w.CPN[gi] * x.q * (1 - (this.st.tax ? TAXCO : 0));
     }
   }
-  for (const gi of w.redeemed) for (const c of p.companies) { const x = c.pf && c.pf[gi]; if (x) { c.cash += x.q * 100; delete c.pf[gi]; this.say(c.name + ': rimborsato ' + this.nameOf(gi), 'up'); } }
+  for (const gi of w.redeemed) for (const c of p.companies) { const x = c.pf && c.pf[gi]; if (x) { c.cash += x.q * (w.redP && w.redP[gi] || 100); delete c.pf[gi]; this.say(c.name + ': rimborsato ' + this.nameOf(gi), 'up'); } }
   this.opaDay(); this.ctlDay(); this.hbDay();
 };
 

@@ -1962,7 +1962,7 @@ W.step = function () {
       }
       b.T -= 1 / 252;
       if (b.T <= .004) {
-        TR[g] = (100 + cpn) * fxn / old - 1; this.redeemed.push(g); if (b.corp < 0) { const mn = b.bill ? M.billTn : M.ctMenu(b.ct); b.tn = mn[r.i(mn.length)]; } b.T = b.tn; b.born = d; const y = this.byield(b, b.T); b.c = b.bill ? 0 : Math.max(.0025, Math.round(y * 4) / 4 / 100);
+        TR[g] = (100 + cpn) * fxn / old - 1; this.redeemed.push(g); (this.redP = this.redP || {})[g] = 100 * fxn; /* 100 nella valuta del titolo, in euro */ if (b.corp < 0) { const mn = b.bill ? M.billTn : M.ctMenu(b.ct); b.tn = mn[r.i(mn.length)]; } b.T = b.tn; b.born = d; const y = this.byield(b, b.T); b.c = b.bill ? 0 : Math.max(.0025, Math.round(y * 4) / 4 / 100);
         PX[g] = M.bondPrice(b.c, y, b.T) * fxn; this.bondName(b); this.CPN[g] = b.c * 100 / 252 * fxn; if (!b.bill) this.addNews(['Scaduto ' + this.A[g].name + ': rimborso a 100', this.A[g].name + ' giunto a scadenza, rimborsato alla pari', 'Rimborsato a 100 il ' + this.A[g].name + ' a scadenza'][r.i(3)], 'mid', g); if (b.corp < 0 && !b.bill) this.addNews('Nuova emissione ' + M.CT[b.ct].bn + ' ' + b.tn + ' anni (scad. ' + (M.dateParts(this.dates[d]).y + b.tn) + ', cedola ' + M.f.n2(b.c * 100) + '%) a rimpiazzo del titolo in scadenza', 'mid', -1, 1); if (b.corp >= 0) this.addNews(this.A[b.corp].name + ' rifinanzia il debito con una nuova emissione a ' + b.tn + ' anni: cedola ' + M.f.n2(b.c * 100) + '%, richieste per ' + M.f.n1(1.6 + r.u() * 3.2) + ' volte l\'offerta', 'mid', b.corp);
       } else { const y = this.byield(b, b.T); const pn = M.bondPrice(b.c, y, b.T) * fxn; TR[g] = (pn - old + cpn * fxn) / old; PX[g] = pn; this.CPN[g] = cpn * fxn; }
       this.TI[g] *= (1 + TR[g]);
@@ -3227,7 +3227,7 @@ GP.tick = function () {
     else if (c === 'y') { const cu = w.A[gi].cu, cv = x.q * w.PX[gi] * (w.cb[cu] - w.pol) / 100 / 252; const v = cv > 0 ? cv * (1 - (tx ? TAXDIV : 0)) : cv; p.cash += v; p.divRecv += v; if (cv > 0) { this.fyAdd('cp', cv); if (tx) this.fyAdd('ct', cv * TAXDIV); } }
     else if (c === 'b') { const tb = (this.bondRate && this.bondRate(gi, TAXBOND, TAXCG)) || TAXBOND; const cp = w.CPN[gi] * x.q * (1 - (tx ? tb : 0)); p.cash += cp; p.divRecv += cp; this.fyAdd('cp', cp / (1 - (tx ? tb : 0))); if (tx) this.fyAdd('ct', cp / (1 - tb) * tb); }
   }
-  for (const gi of w.redeemed) { const x = p.pos[gi]; if (x) { const v = x.q * 100; p.cash += v; p.realY += (100 - x.c) * x.q; delete p.pos[gi]; this.say('Rimborsato ' + this.nameOf(gi) + ': ' + M.f.eur(v), 'up'); } }
+  for (const gi of w.redeemed) { const x = p.pos[gi]; if (x) { const P = w.redP && w.redP[gi] || 100, v = x.q * P; p.cash += v; p.realY += (P - x.c) * x.q; delete p.pos[gi]; this.say('Rimborsato ' + this.nameOf(gi) + ': ' + M.f.eur(v), 'up'); } }
   this.derTick();
   // interessi su liquidità / margine
   const pol = this.resPol(); if (p.cash > 0) p.cash += p.cash * this.depRate(p.cash) / 100 / 252 * (tx ? 1 - TAXDIV : 1); else p.cash += p.cash * (pol + 2.2) / 100 / 252;
@@ -4265,7 +4265,7 @@ GP.corpDay = function () {
       else if (k === 'b') c.cash += w.CPN[gi] * x.q * (1 - (this.st.tax ? TAXCO : 0));
     }
   }
-  for (const gi of w.redeemed) for (const c of p.companies) { const x = c.pf && c.pf[gi]; if (x) { c.cash += x.q * 100; delete c.pf[gi]; this.say(c.name + ': rimborsato ' + this.nameOf(gi), 'up'); } }
+  for (const gi of w.redeemed) for (const c of p.companies) { const x = c.pf && c.pf[gi]; if (x) { c.cash += x.q * (w.redP && w.redP[gi] || 100); delete c.pf[gi]; this.say(c.name + ': rimborsato ' + this.nameOf(gi), 'up'); } }
   this.opaDay(); this.ctlDay(); this.hbDay();
 };
 
@@ -5042,7 +5042,7 @@ GP2.advDay = function () {
     const V0 = c._v || this.advVal(c);
     for (const g in c.pos) { if (this.w.DIV[+g] > 0 && (M.cls(+g) === 's' || this.w.fundMap[+g])) { const v = c.pos[g] * this.w.DIV[+g]; c.cash += v; } }
     for (const g in c.pos) if (M.cls(+g) === 'b' && w.CPN[+g] > 0) c.cash += c.pos[g] * w.CPN[+g];
-    for (const gi of w.redeemed) if (c.pos[gi]) { c.cash += c.pos[gi] * 100; delete c.pos[gi]; }
+    for (const gi of w.redeemed) if (c.pos[gi]) { c.cash += c.pos[gi] * (w.redP && w.redP[gi] || 100); delete c.pos[gi]; }
     for (const g in c.pos) if (M.cls(+g) === 's' && !w.alive[+g]) { c.cash += c.pos[g] * w.PX[+g]; delete c.pos[g]; }
     if (c.cash > 0) c.cash += c.cash * Math.max(0, w.pol - .5) / 100 / 252 * .74;
     if (c.bankU > 0 && c.drag) { const g = this.advGid('bal'); const u = c.bankU * c.drag / 252; c.pos[g] = Math.max(0, (c.pos[g] || 0) - u); c.bankU = Math.max(0, c.bankU - u); if (!c.bankU) c.drag = 0; }
@@ -10741,7 +10741,7 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
     { k: 'new', n: 'Nuovo arrivato', d: 'Parte piccolo e aggressivo: può sfondare o sparire in fretta.', q: 52, b: 16, p: .94, ex: 1.1, wr: .9, po: 1.6, nm: ['Nuova #', '# Lab', '# Next'] }
   ];
   M.FID = [{ n: 'Nessuno', c: 0, e: 0 }, { n: 'Base', c: .008, e: .16 }, { n: 'Completo', c: .018, e: .28 }]; /* costo sui ricavi, riduzione dei clienti persi */
-  M.RVLOC = 1; M.RVROI = .5; M.RVRMP = [.75, .86]; /* sede nuova: parte al 25% e recupera il 14% del divario al mese (circa un anno per andare a regime) */
+  M.RVLOC = 1; M.RVROI = .34; M.RVRMP = [.75, .86]; /* sede nuova: parte al 25% e recupera il 14% del divario al mese (circa un anno per andare a regime) */
   GP.rvOn = function (c) { return this.st.ext >= 52 && !(c && c.hired); };
   const H = (g, c, R, k) => hu(g.st.seed ^ 0x52C0B, c.id * 977 + (R ? R.id : 0) * 31 + k, Math.floor(g.w.day / 21)), N = (g, c, R, k) => clp(hn(g.st.seed ^ 0x52C1D, c.id * 977 + (R ? R.id : 0) * 31 + k, Math.floor(g.w.day / 21)), -2.5, 2.5);
   /* forza dell'offerta di un concorrente, con la stessa formula delle tue società */

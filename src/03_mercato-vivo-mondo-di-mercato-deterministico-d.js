@@ -1014,7 +1014,7 @@ W.step = function () {
       }
       b.T -= 1 / 252;
       if (b.T <= .004) {
-        TR[g] = (100 + cpn) * fxn / old - 1; this.redeemed.push(g); if (b.corp < 0) { const mn = b.bill ? M.billTn : M.ctMenu(b.ct); b.tn = mn[r.i(mn.length)]; } b.T = b.tn; b.born = d; const y = this.byield(b, b.T); b.c = b.bill ? 0 : Math.max(.0025, Math.round(y * 4) / 4 / 100);
+        TR[g] = (100 + cpn) * fxn / old - 1; this.redeemed.push(g); (this.redP = this.redP || {})[g] = 100 * fxn; /* 100 nella valuta del titolo, in euro */ if (b.corp < 0) { const mn = b.bill ? M.billTn : M.ctMenu(b.ct); b.tn = mn[r.i(mn.length)]; } b.T = b.tn; b.born = d; const y = this.byield(b, b.T); b.c = b.bill ? 0 : Math.max(.0025, Math.round(y * 4) / 4 / 100);
         PX[g] = M.bondPrice(b.c, y, b.T) * fxn; this.bondName(b); this.CPN[g] = b.c * 100 / 252 * fxn; if (!b.bill) this.addNews(['Scaduto ' + this.A[g].name + ': rimborso a 100', this.A[g].name + ' giunto a scadenza, rimborsato alla pari', 'Rimborsato a 100 il ' + this.A[g].name + ' a scadenza'][r.i(3)], 'mid', g); if (b.corp < 0 && !b.bill) this.addNews('Nuova emissione ' + M.CT[b.ct].bn + ' ' + b.tn + ' anni (scad. ' + (M.dateParts(this.dates[d]).y + b.tn) + ', cedola ' + M.f.n2(b.c * 100) + '%) a rimpiazzo del titolo in scadenza', 'mid', -1, 1); if (b.corp >= 0) this.addNews(this.A[b.corp].name + ' rifinanzia il debito con una nuova emissione a ' + b.tn + ' anni: cedola ' + M.f.n2(b.c * 100) + '%, richieste per ' + M.f.n1(1.6 + r.u() * 3.2) + ' volte l\'offerta', 'mid', b.corp);
       } else { const y = this.byield(b, b.T); const pn = M.bondPrice(b.c, y, b.T) * fxn; TR[g] = (pn - old + cpn * fxn) / old; PX[g] = pn; this.CPN[g] = cpn * fxn; }
       this.TI[g] *= (1 + TR[g]);

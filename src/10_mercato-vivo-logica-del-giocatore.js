@@ -332,7 +332,7 @@ GP.tick = function () {
     else if (c === 'y') { const cu = w.A[gi].cu, cv = x.q * w.PX[gi] * (w.cb[cu] - w.pol) / 100 / 252; const v = cv > 0 ? cv * (1 - (tx ? TAXDIV : 0)) : cv; p.cash += v; p.divRecv += v; if (cv > 0) { this.fyAdd('cp', cv); if (tx) this.fyAdd('ct', cv * TAXDIV); } }
     else if (c === 'b') { const tb = (this.bondRate && this.bondRate(gi, TAXBOND, TAXCG)) || TAXBOND; const cp = w.CPN[gi] * x.q * (1 - (tx ? tb : 0)); p.cash += cp; p.divRecv += cp; this.fyAdd('cp', cp / (1 - (tx ? tb : 0))); if (tx) this.fyAdd('ct', cp / (1 - tb) * tb); }
   }
-  for (const gi of w.redeemed) { const x = p.pos[gi]; if (x) { const v = x.q * 100; p.cash += v; p.realY += (100 - x.c) * x.q; delete p.pos[gi]; this.say('Rimborsato ' + this.nameOf(gi) + ': ' + M.f.eur(v), 'up'); } }
+  for (const gi of w.redeemed) { const x = p.pos[gi]; if (x) { const P = w.redP && w.redP[gi] || 100, v = x.q * P; p.cash += v; p.realY += (P - x.c) * x.q; delete p.pos[gi]; this.say('Rimborsato ' + this.nameOf(gi) + ': ' + M.f.eur(v), 'up'); } }
   this.derTick();
   // interessi su liquidità / margine
   const pol = this.resPol(); if (p.cash > 0) p.cash += p.cash * this.depRate(p.cash) / 100 / 252 * (tx ? 1 - TAXDIV : 1); else p.cash += p.cash * (pol + 2.2) / 100 / 252;

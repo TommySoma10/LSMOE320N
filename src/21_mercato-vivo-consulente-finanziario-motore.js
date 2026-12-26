@@ -296,7 +296,7 @@ GP2.advDay = function () {
     const V0 = c._v || this.advVal(c);
     for (const g in c.pos) { if (this.w.DIV[+g] > 0 && (M.cls(+g) === 's' || this.w.fundMap[+g])) { const v = c.pos[g] * this.w.DIV[+g]; c.cash += v; } }
     for (const g in c.pos) if (M.cls(+g) === 'b' && w.CPN[+g] > 0) c.cash += c.pos[g] * w.CPN[+g];
-    for (const gi of w.redeemed) if (c.pos[gi]) { c.cash += c.pos[gi] * 100; delete c.pos[gi]; }
+    for (const gi of w.redeemed) if (c.pos[gi]) { c.cash += c.pos[gi] * (w.redP && w.redP[gi] || 100); delete c.pos[gi]; }
     for (const g in c.pos) if (M.cls(+g) === 's' && !w.alive[+g]) { c.cash += c.pos[g] * w.PX[+g]; delete c.pos[g]; }
     if (c.cash > 0) c.cash += c.cash * Math.max(0, w.pol - .5) / 100 / 252 * .74;
     if (c.bankU > 0 && c.drag) { const g = this.advGid('bal'); const u = c.bankU * c.drag / 252; c.pos[g] = Math.max(0, (c.pos[g] || 0) - u); c.bankU = Math.max(0, c.bankU - u); if (!c.bankU) c.drag = 0; }

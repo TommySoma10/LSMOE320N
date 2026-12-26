@@ -19,7 +19,7 @@
     { k: 'new', n: 'Nuovo arrivato', d: 'Parte piccolo e aggressivo: può sfondare o sparire in fretta.', q: 52, b: 16, p: .94, ex: 1.1, wr: .9, po: 1.6, nm: ['Nuova #', '# Lab', '# Next'] }
   ];
   M.FID = [{ n: 'Nessuno', c: 0, e: 0 }, { n: 'Base', c: .008, e: .16 }, { n: 'Completo', c: .018, e: .28 }]; /* costo sui ricavi, riduzione dei clienti persi */
-  M.RVLOC = 1; M.RVROI = .5; M.RVRMP = [.75, .86]; /* sede nuova: parte al 25% e recupera il 14% del divario al mese (circa un anno per andare a regime) */
+  M.RVLOC = 1; M.RVROI = .34; M.RVRMP = [.75, .86]; /* sede nuova: parte al 25% e recupera il 14% del divario al mese (circa un anno per andare a regime) */
   GP.rvOn = function (c) { return this.st.ext >= 52 && !(c && c.hired); };
   const H = (g, c, R, k) => hu(g.st.seed ^ 0x52C0B, c.id * 977 + (R ? R.id : 0) * 31 + k, Math.floor(g.w.day / 21)), N = (g, c, R, k) => clp(hn(g.st.seed ^ 0x52C1D, c.id * 977 + (R ? R.id : 0) * 31 + k, Math.floor(g.w.day / 21)), -2.5, 2.5);
   /* forza dell'offerta di un concorrente, con la stessa formula delle tue società */
