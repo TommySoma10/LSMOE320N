@@ -79,7 +79,8 @@ GP.typeForStock = function (g) { const sec = this.w.sec[g], sub = this.w.sub[g];
 GP.liveSecPe = function (T) { const st = M.SECT[T.sec].pe; if (T.sub === undefined || !this.w) return st; const cm = this.comps(T.sec, T.sub); if (cm.n < 5 || !(cm.pe > 0)) return st; return .5 * st + .5 * M.clamp(cm.pe, .6 * st, 1.6 * st); };
 GP.companyMult = function (c) { return (3 + (this.st.ext >= 17 ? this.liveSecPe(M.CTYPES[c.type]) : M.SECT[M.CTYPES[c.type].sec].pe) / 12) * (this.st.ext >= 17 ? ([1, 1, 1, .7, 1, 1, 1, .5][c.type] || 1) : 1); };
 GP.companyEquity = function (c) {
-  const ev = Math.max(.35 * c.book, c.ebA * this.companyMult(c) * (c.listed ? this.w.vf : 1));
+  let ev = Math.max(.35 * c.book, c.ebA * this.companyMult(c) * (c.listed ? this.w.vf : 1));
+  if (c.v0 && !c.listed) { const k = (this.w.day - c.v0[1]) / 252, b = c.v0[0] + Math.max(0, c.book - c.v0[2]); if (k < 1 && ev > b) ev = b + (ev - b) * Math.max(0, k); } /* ext 52: il primo anno il valore parte da quanto è costata e sale con i risultati */
   return Math.max(0, ev - c.debt + c.cash + this.pfValue(c) + this.childEq(c));
 };
 GP.companyDay = function (c) {

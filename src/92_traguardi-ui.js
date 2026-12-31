@@ -4,7 +4,9 @@ const carReq = x => x.f === 'b' ? `<div class="row" style="padding:3px 0"><span 
 /* striscia compatta: titolo attuale e prossima tappa */
 function carStrip(only) {
   if (!G.p.car || !G.p.car.on) G.carCheck(); if (only && !only.includes(G.carKey())) return '';
-  const C = G.carState(), n = C.nx; return `<button class="card" data-car style="display:block;width:100%;text-align:left;padding:10px 14px"><div class="row" style="gap:8px"><div class="sp"><b>${esc(C.title)}</b> <small class="mut">${esc(C.n)}, ${C.lv} di ${C.tot}</small></div><small class="mut">Percorso ›</small></div>${n ? `<div class="bar" style="margin:7px 0 5px"><i style="width:${Math.max(2, n.p * 100)}%"></i></div><div class="note" style="margin:0">Prossima tappa: ${esc(n.t)}</div>` : '<div class="note" style="margin:4px 0 0">Hai completato tutto il percorso.</div>'}</button>`;
+  const C = G.carState(), n = C.nx;
+  if (ppOn()) return `<button class="card" data-car style="display:block;width:100%;text-align:left;padding:8px 14px"><small class="mut"><b>${esc(C.title)}</b>, ${C.lv} di ${C.tot}${n ? '. Prossima tappa: ' + esc(n.t) : ''} ›</small></button>`; /* con i primi passi in vista basta una riga */
+  return `<button class="card" data-car style="display:block;width:100%;text-align:left;padding:10px 14px"><div class="row" style="gap:8px"><div class="sp"><b>${esc(C.title)}</b> <small class="mut">${esc(C.n)}, ${C.lv} di ${C.tot}</small></div><small class="mut">Percorso ›</small></div>${n ? `<div class="bar" style="margin:7px 0 5px"><i style="width:${Math.max(2, n.p * 100)}%"></i></div><div class="note" style="margin:0">Prossima tappa: ${esc(n.t)}</div>` : '<div class="note" style="margin:4px 0 0">Hai completato tutto il percorso.</div>'}</button>`;
 }
 function openCareer() {
   const st = { k: null, all: false }; const sh = openSheet('Percorso e carriera', () => {

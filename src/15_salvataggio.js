@@ -35,7 +35,7 @@ M.Game.loadFinish = function (c) {
   }
   for (const l of o.lst) { const c = G.p.companies.find(x => x.gid === l.gid) || (G.p.hold || []).find(x => x.gid === l.gid); if (c) { G.regListed(c, l.tk, 1); restoreSeries(l.gid, l.ser); } }
   if (G.p.bank) { const b = G.p.bank; b.eq = function () { return this.cash + this.mort + this.corp + this.cons + this.secs - this.dep; }; }
-  for (const c of G.p.companies) G.refreshCompany(c);
+  for (const c of G.p.companies) { const e = c.ebA; G.refreshCompany(c); if (isFinite(e) && e !== null) c.ebA = e; } /* il valore resta quello salvato: riaprire non deve cambiare la partita */
   G.xoFix(o.xo);
   return G;
 };

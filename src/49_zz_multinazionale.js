@@ -31,6 +31,9 @@
   const fot = t => M.FOT[t] || (M.FOT[t] = { g: 'l', xp: 0, fit: .75, pe: 1 });
   GP.foModes = function (c) { const K = fot(c.type), A = []; if (K.xp > 0) A.push(0); A.push(1); if (K.g === 'b') A.push(2); return A; };
   GP.foMdName = function (c, md) { const g = fot(c.type).g; return md === 0 ? (g === 'b' ? 'Esportazione' : 'Vendita a distanza') : md === 1 ? 'Filiale' : 'Stabilimento'; };
+  /* scheda del Paese di residenza: per i Paesi senza una scheda estera basta sapere se sono nell'Unione europea */
+  const EUX = new Set(['Repubblica Ceca', 'Ungheria', 'Romania', 'Croazia', 'Slovenia', 'Bulgaria', 'Estonia', 'Lettonia', 'Lituania', 'Lussemburgo']);
+  GP.foHm = function () { return M.FCT[this.foHome()] || { eu: EUX.has(this.st.res) ? 1 : 0 }; };
   GP.foHome = function () { const r = this.st.res; if (this._foH && this._foH.r === r) return this._foH.i; let i = M.CT.findIndex(x => x.n === r); if (i < 0) i = 0; this._foH = { r, i }; return i; };
   GP.foCts = function () { const h = this.foHome(), A = []; for (let i = 0; i < M.CT.length; i++) if (i !== h && M.FCT[i]) A.push(i); return A; };
 
@@ -73,7 +76,7 @@
     for (const x of this.foCE(ct, this.foMo())) { if (x.k === 'pol') { dm *= .84; cost *= 1.02; } else if (x.k === 'tas') tx += .05; else if (x.k === 'sci') { cost *= 1.08; dm *= .97; } else if (x.k === 'inc') inc = 1; else if (x.k === 'cre') dm *= 1.09; add(x.n, x.tone); }
     return Q.c[key] = { dm, tar: Math.min(.4, tar), tx, cost, tr, inc, cy, L };
   };
-  GP.foTar = function (ct) { const h = M.FCT[this.foHome()], C = M.FCT[ct]; return h.eu && C.eu ? 0 : h.eu ? C.tar : C.eu ? .05 : Math.max(C.tar, .03); };
+  GP.foTar = function (ct) { const h = this.foHm(), C = M.FCT[ct]; return h.eu && C.eu ? 0 : h.eu ? C.tar : C.eu ? .05 : Math.max(C.tar, .03); };
   /* rischio 1-5 */
   GP.foRisk = function (ct) { const C = M.FCT[ct]; return clp(1 + Math.round(C.rk * 26), 1, 5); };
 
@@ -131,11 +134,11 @@
   /* ---------- entrare, crescere, cambiare modo, uscire ---------- */
   GP.foFind = function (c, ct) { return (c.fo || []).find(o => o.ct === ct); };
   GP.foCost = function (c, ct, md) { // costo d'ingresso
-    const T = M.CTYPES[c.type], K = fot(c.type), C = M.FCT[ct], ev = this.foEv(ct, K.g), nr = K.g === 'r' ? (C.eu && M.FCT[this.foHome()].eu ? 1.1 : 1.4) : 1, base = md === 0 ? 8000 + .1 * T.start : K.g === 'b' && md === 1 ? 9000 + .22 * T.start * (.5 + .5 * C.pl) : 15000 + 1.02 * T.start * (.45 + .55 * C.pl);
+    const T = M.CTYPES[c.type], K = fot(c.type), C = M.FCT[ct], ev = this.foEv(ct, K.g), nr = K.g === 'r' ? (C.eu && this.foHm().eu ? 1.1 : 1.4) : 1, base = md === 0 ? 8000 + .1 * T.start : K.g === 'b' && md === 1 ? 9000 + .22 * T.start * (.5 + .5 * C.pl) : 15000 + 1.02 * T.start * (.45 + .55 * C.pl);
     return Math.round(base * this.w.cpi * nr * (md >= 1 && ev.inc ? .85 : 1) / 1000) * 1000;
   };
   GP.foSiteCost = function (c, o) { const T = M.CTYPES[c.type], K = fot(c.type), C = M.FCT[o.ct], nn = o.n; return Math.round((K.g === 'b' && o.md === 1 ? .16 : .9) * T.start * (.45 + .55 * C.pl) * (1 + .1 * (nn - 1)) * this.w.cpi * (this.foEv(o.ct, K.g).inc ? .85 : 1) / 1000) * 1000; };
-  GP.foTime = function (c, ct, md) { return M.FMD[md][2] + (fot(c.type).g === 'r' ? (M.FCT[ct].eu && M.FCT[this.foHome()].eu ? 2 : 6) : 0); };
+  GP.foTime = function (c, ct, md) { return M.FMD[md][2] + (fot(c.type).g === 'r' ? (M.FCT[ct].eu && this.foHm().eu ? 2 : 6) : 0); };
   GP.foMaxN = function (ct) { return Math.max(4, Math.round(14 * M.FCT[ct].sz)); };
   function own(c) { return own1(c); } const own1 = c => c.hired ? 'La società non è tua: le scelte sull\'estero spettano al consiglio' : '';
   GP.foCan = function (c, ct, md) {
