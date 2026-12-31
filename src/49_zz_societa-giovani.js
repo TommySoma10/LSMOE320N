@@ -4,7 +4,7 @@
    Ora si segna il valore di partenza (quello che è stato costruito, o il valore al momento dell'acquisto) e quello in più si conquista in dodici mesi di attività (vedi companyEquity). */
 (function () {
   const GP = M.Game.prototype;
-  for (const k of ['createCompany', 'buyOffer', 'buyOfferInto', 'holdBuy', 'offerBid', 'rvBuy']) {
+  for (const k of ['createCompany', 'buyOffer', 'buyOfferInto', 'holdBuy', 'offerBid', 'rvBuy', 'ctlAbsorb']) {
     const f = GP[k]; if (!f) throw new Error('manca ' + k);
     GP[k] = function () {
       if (this.st.ext < 52) return f.apply(this, arguments); const A = new Set(this.p.companies.map(c => c.id)), r = f.apply(this, arguments);

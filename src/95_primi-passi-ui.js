@@ -19,7 +19,7 @@ const PPR = {
     { n: 'Aggiungine un secondo, diverso', d: 'Un ETF che costa poco e un fondo attivo attirano clienti diversi. Non superare 2 fondi per gestore.', ok: G => G.p.am && G.p.am.funds.length > 1, go: () => openFundWizard(), b: 'Crea un fondo' },
     ppMonth('I costi partono subito, le commissioni crescono con i clienti: controlla che la cassa basti.')] },
   gestore_dip: { h: 'fin', d: 'Cerchi lavoro come gestore. La società che ti assume ti dà fondi da seguire, uno stipendio e un bonus. Se fai bene vieni promosso.', s: [
-    { n: 'Fai un colloquio', d: 'Scegli una società senza lucchetto e rispondi alle domande. Se va male, puoi provare con un\'altra.', ok: G => !!G.p.am || (G.p.emp && (G.p.emp.offers || []).length > 0), go: () => ppGo('fin', { fin: 'am' }), b: 'Vedi le società' },
+    { n: 'Fai un colloquio', d: 'Scegli una società senza lucchetto e rispondi alle domande. Se va male, puoi provare con un\'altra.', ok: G => !!G.p.am || (G.p.emp && (G.p.emp.offers || []).length > 0), go: () => { ppGo('fin', { fin: 'am' }); ppFind('Società che cercano gestori'); }, b: 'Vedi le società' },
     { n: 'Accetta un\'offerta', d: 'Le offerte compaiono in cima alla schermata. Conta lo stipendio, ma anche lo stile della società.', ok: G => !!G.p.am, go: () => ppGo('fin', { fin: 'am' }), b: 'Vedi le offerte' },
     ppMonth('La direzione ti assegna dei mandati: portarli a termine fa salire la fiducia.')] },
   banchiere: { h: 'fin', d: 'Dirigi una banca: raccoglie depositi, li presta e guadagna sulla differenza tra i tassi. Prestare di più rende di più, ma serve capitale: il CET1 non deve scendere sotto l\'8%.', s: [
@@ -31,15 +31,15 @@ const PPR = {
     { n: 'Controlla la protezione', d: 'Una tempesta può costare più di un anno di utili: la riassicurazione ne paga una parte. Guarda quanto rischi.', ok: G => G.p.ins && (G.p.pp || 0) & 2, go: () => { ppMark(2); ppGo('fin', { fin: 'as', insTab: 'prot' }); ppFind('Rami e prezzi', '.chips'); }, b: 'Vedi le catastrofi' },
     ppMonth('Guarda quanto esce ogni 100 € di premi: sotto 100 guadagni già prima degli investimenti.')] },
   private: { h: 'fin', d: 'Hai un fondo da 60 milioni, quasi tutti di altri investitori. Compra aziende, falle crescere e rivendile: una parte del guadagno è tua.', s: [
-    { n: 'Studia un\'occasione', d: 'Apri una delle aziende qui sotto e paga la verifica dei conti: può scoprire problemi nascosti.', ok: G => G.p.pe && (G.p.pe.deals.some(d => d.dd) || G.p.pe.funds.some(f => f.co.length || f.ex.length)), go: () => ppGo('fin', { fin: 'pe', peTab: 'occ' }), b: 'Vedi le occasioni' },
-    { n: 'Compra la prima azienda', d: 'Scegli quanto debito usare: aumenta il guadagno se va bene e la perdita se va male.', ok: G => G.p.pe && G.p.pe.funds.some(f => f.co.length || f.ex.length), go: () => ppGo('fin', { fin: 'pe', peTab: 'occ' }), b: 'Vedi le occasioni' },
+    { n: 'Studia un\'occasione', d: 'Apri una delle aziende qui sotto e paga la verifica dei conti: può scoprire problemi nascosti.', ok: G => G.p.pe && (G.p.pe.deals.some(d => d.dd) || G.p.pe.funds.some(f => f.co.length || f.ex.length)), go: () => { ppGo('fin', { fin: 'pe', peTab: 'occ' }); ppFind('Occasioni', '.seg'); }, b: 'Vedi le occasioni' },
+    { n: 'Compra la prima azienda', d: 'Scegli quanto debito usare: aumenta il guadagno se va bene e la perdita se va male.', ok: G => G.p.pe && G.p.pe.funds.some(f => f.co.length || f.ex.length), go: () => { ppGo('fin', { fin: 'pe', peTab: 'occ' }); ppFind('Occasioni', '.seg'); }, b: 'Vedi le occasioni' },
     ppMonth('Il piano di crescita lavora da solo: segui l\'azienda in Aziende e rivendila dopo qualche anno.')] },
   consulente: { h: 'fin', d: 'Hai aperto il tuo studio. I clienti ti affidano i risparmi e hanno obiettivi precisi: casa, figli, pensione. Vieni pagato ogni anno in base a quanto gestisci.', s: [
-    { n: 'Accogli il primo cliente', d: 'Leggi obiettivi e timori, concorda la commissione e accetta. Se chiedi troppo, il cliente rinuncia.', ok: G => G.p.adv.clients.length > 0, go: () => ppGo('fin', { adv: 'pr' }), b: 'Vedi chi ti cerca' },
-    { n: 'Investi i suoi risparmi', d: 'Apri il cliente e segui le proposte: il portafoglio deve essere adatto al rischio che può sopportare.', ok: G => G.p.adv.clients.some(c => Object.keys(c.pos || c.h || {}).length > 0), go: () => { ppGo('fin', { adv: 'cl' }); }, b: 'Apri i clienti' },
+    { n: 'Accogli il primo cliente', d: 'Leggi obiettivi e timori, concorda la commissione e accetta. Se chiedi troppo, il cliente rinuncia.', ok: G => G.p.adv.clients.length > 0, go: () => { ppGo('fin', { adv: 'pr' }); ppFind('Messaggi', '.seg'); }, b: 'Vedi chi ti cerca' },
+    { n: 'Investi i suoi risparmi', d: 'Apri il cliente e segui le proposte: il portafoglio deve essere adatto al rischio che può sopportare.', ok: G => G.p.adv.clients.some(c => Object.keys(c.pos || c.h || {}).length > 0), go: () => { ppGo('fin', { adv: 'cl' }); ppFind('Messaggi', '.seg'); }, b: 'Apri i clienti' },
     ppMonth('Incassi le commissioni e i clienti ti scrivono: rispondi alle richieste che trovi in Oggi.')] },
   consulente_dip: { h: 'fin', d: 'Cerchi un posto da consulente. La banca che ti assume ti dà uno stipendio, i primi clienti e una quota dei ricavi, ma vuole che vendi certi prodotti.', s: [
-    { n: 'Fai un colloquio', d: 'Parti dalle banche senza lucchetto: chiedono meno domande e meno esperienza.', ok: G => { const e = G.p.adv.emp; return !e || e.status === 'ok' || (e.offers || []).length > 0; }, go: () => ppGo('fin'), b: 'Vedi le banche' },
+    { n: 'Fai un colloquio', d: 'Parti dalle banche senza lucchetto: chiedono meno domande e meno esperienza.', ok: G => { const e = G.p.adv.emp; return !e || e.status === 'ok' || (e.offers || []).length > 0; }, go: () => { ppGo('fin'); ppFind('Banche e società'); }, b: 'Vedi le banche' },
     { n: 'Accetta un\'offerta', d: 'Stipendio, quota dei ricavi e fascia dei clienti cambiano da banca a banca.', ok: G => { const e = G.p.adv.emp; return !e || e.status === 'ok'; }, go: () => ppGo('fin'), b: 'Vedi le offerte' },
     ppMonth('I clienti ti scrivono e la banca ti dà obiettivi di vendita: cerca l\'equilibrio tra i due.')] },
   ceo: { h: 'imp', d: 'Il consiglio di amministrazione (CdA) ti ha affidato una società non tua. Hai tre obiettivi l\'anno: se li centri arrivano bonus e società più grandi, se deludi vieni sostituito.', s: [
@@ -86,4 +86,9 @@ function ppMarket() { return ppHome() === 'mer' ? ppCard() : ''; }
 function ppStart() {
   G.p.welcomed = 1; const r = ppRole(); let L = []; try { L = (localStorage.getItem('mv_tut') || '').split(','); } catch (e) { } if (L.includes(r)) return;
   try { localStorage.setItem('mv_tut', L.filter(x => PPR[x]).concat(r).join()); } catch (e) { } ui.ppG = G; refresh(true); openTutorial(true);
+}
+/* nome e sigla proposti quando chi crea un fondo li lascia vuoti */
+function fundAuto(S, base) {
+  if (!S.name.trim()) { const has = n => G.w.funds.some(f => f.name === n), b = base.replace(/[^\p{L}\p{N} %+-]/gu, '').trim().slice(0, 50) || 'Fondo'; let n = b, k = 2; while (has(n)) n = b + ' ' + k++; S.name = n; }
+  if (!S.tk.trim()) { const W = S.name.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().split(/\s+/).filter(Boolean), b = ((W[0] || 'FON').slice(0, W.length > 1 ? 3 : 5) + W.slice(1).map(x => x.slice(0, 2)).join('')).slice(0, 5).padEnd(3, 'X'); let t = b, k = 2; while (G.tkTaken(t)) t = b + k++; S.tk = t; }
 }
