@@ -84,6 +84,8 @@ run "6h concorrenti delle società" node tests/t52_concorrenti.js
 run "6h1 errori delle partite lunghe" node tests/t54_partite_lunghe.js
 run "6h2 interfaccia concorrenti" python3 tests/t53_ui_concorrenti.py
 run "6h3 interfaccia concorrenti iPad" python3 tests/t53_ui_concorrenti.py dist/MercatoVivo_iPad.html 820 1180 dark
+run "6i riapertura veloce e salvataggi grandi" python3 tests/t55_ui_riapertura.py
+run "6i2 riapertura veloce iPad" python3 tests/t55_ui_riapertura.py dist/MercatoVivo_iPad.html 820 1180
 run "5 interfaccia iPhone (Compatto)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780
 [ "$MODE" = full ] && run "5b interfaccia iPhone (Esteso)" python3 tests/t5_ui.py dist/MercatoVivo.html 360 780 Esteso
 [ "$MODE" = full ] && run "5c interfaccia iPad" python3 tests/t5_ui.py dist/MercatoVivo_iPad.html 820 1180

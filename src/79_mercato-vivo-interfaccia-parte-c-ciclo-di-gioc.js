@@ -60,22 +60,22 @@ function seasonEnd() {
 let lastSave = 0;
 function saveLocal(force) {
   if (!G) return; const now = Date.now(); if (!force && now - lastSave < 8000) return; lastSave = now;
-  try { localStorage.setItem(KEY, G.serialize()); ui.hasSave = true; } catch (e) {
+  let js; try { js = G.serialize(); } catch (e) { return; }
+  const r = putSave(js); if (r === true) ui.hasSave = true; else r.then(ok => { if (ok) { ui.hasSave = true; return; } /* neanche la memoria grande è disponibile: si alleggerisce e si riprova */
     try { const A = G.p.adv; if (A) { if (A.msgs) A.msgs.length = Math.min(A.msgs.length, 60); for (const x of A.clients) { if (x.sn && x.sn.length > 30) x.sn = x.sn.slice(-30); } } localStorage.setItem(KEY, G.serialize()); ui.hasSave = true; }
-    catch (e2) { if (!ui.saveWarn) { ui.saveWarn = 1; toast('Spazio pieno: il salvataggio automatico non riesce. Esporta o libera spazio.', true); } } }
+    catch (e2) { if (!ui.saveWarn) { ui.saveWarn = 1; toast('Spazio pieno: il salvataggio automatico non riesce. Esporta o libera spazio.', true); } } });
+  fotoRun();
   if (ui.cloud && ui.uid && (force || now - (ui.lastCloud || 0) > 60000)) { ui.lastCloud = now; Promise.resolve().then(() => ui.cloud.doc('data/users/' + ui.uid + '/save').set({ json: G.serialize(), t: now, name: G.st.name, day: G.w.day })).catch(() => { }); }
   publishScore(false);
 }
 function ldProg(f, ms) { const b = document.getElementById('ld-b'), n = document.getElementById('ld-n'); if (b) b.style.width = Math.round(f * 100) + '%'; if (n) { const left = f > .03 ? Math.round(ms * (1 - f) / f / 1000) : null; n.textContent = Math.round(f * 100) + '%' + (left !== null ? ' · circa ' + left + ' s rimanenti' : ''); } }
 async function loadSaved() {
-  let js = null; try { js = localStorage.getItem(KEY); } catch (e) { }
-  if (!js) return false; const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = '<div class="card" style="margin:20px;min-width:240px"><b>Carico la partita…</b><div class="note" id="ld-n">Preparo il mercato</div><div style="height:6px;background:var(--line);border-radius:3px;margin-top:8px"><div id="ld-b" style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div></div>'; document.body.appendChild(ov);
-  await new Promise(r => setTimeout(r, 40));
-  try { const g = await M.Game.loadAsync(js, ldProg); ov.remove(); setGame(g); return true; } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); return false; }
+  if (!hasSaved()) return false; const ov = loadOv('Carico la partita…'); await new Promise(r => setTimeout(r, 40));
+  try { const js = await getSave(); if (!js) { ov.remove(); return false; } const g = await openGame(js); ov.remove(); setGame(g); return true; } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); return false; }
 }
 async function loadCloud() {
   if (!ui.cloud || !ui.uid) return;
-  try { const s = await ui.cloud.doc('data/users/' + ui.uid + '/save').get(); if (!s.exists) { toast('Nessun salvataggio nel cloud', true); return; } const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = '<div class="card" style="margin:20px"><b>Carico dal cloud…</b></div>'; document.body.appendChild(ov); await new Promise(r => setTimeout(r, 40)); try { const g = M.Game.load(s.data().json); ov.remove(); setGame(g); toast('Partita caricata'); } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); } } catch (e) { toast('Cloud non disponibile', true); }
+  try { const s = await ui.cloud.doc('data/users/' + ui.uid + '/save').get(); if (!s.exists) { toast('Nessun salvataggio nel cloud', true); return; } const ov = loadOv('Carico dal cloud…'); try { const g = await openGame(s.data().json); ov.remove(); setGame(g); toast('Partita caricata'); } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); } } catch (e) { toast('Cloud non disponibile', true); }
 }
 async function initCloud() {
   try { if (typeof claude === 'undefined') return; const db = await claude.use('db'); const user = await claude.use('user'); if (db && user) { const id = await user.id(); if (id) { ui.cloud = db; ui.uid = id; profCloud(); if (G) refresh(true); } } } catch (e) { }
@@ -159,8 +159,8 @@ setInterval(() => {
 }, 100);
 /* ---------- avvio ---------- */
 async function boot() {
-  buildApp(); applyTheme(); initCloud(); try { ui.hasSave = !!localStorage.getItem(KEY); } catch (e) { ui.hasSave = false; }
-  if (ui.hasSave && await loadSaved()) return; newGameScreen(true);
+  buildApp(); applyTheme(); initCloud(); ui.hasSave = hasSaved();
+  await new Promise(r => setTimeout(r, 0)); if (ui.hasSave && await loadSaved()) return; newGameScreen(true);
 }
 boot();
 

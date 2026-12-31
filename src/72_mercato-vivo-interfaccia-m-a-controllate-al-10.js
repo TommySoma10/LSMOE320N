@@ -186,8 +186,8 @@ async function exportSave() {
 function importSave() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain'; inp.style.display = 'none'; document.body.appendChild(inp);
   inp.addEventListener('change', async () => {
-    const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = '<div class="card" style="margin:20px"><b>Carico la copia…</b><div class="note" id="ld-n">Può richiedere qualche decina di secondi.</div><div style="height:6px;background:var(--line);border-radius:3px;margin-top:8px"><div id="ld-b" style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div></div>'; document.body.appendChild(ov);
-    try { const js = await f.text(); await new Promise(r => setTimeout(r, 40)); const g = await M.Game.loadAsync(js, ldProg); try { localStorage.setItem(KEY, js); ui.hasSave = true; } catch (e) { toast('Copia caricata, ma non salvata su questo dispositivo', true); } ov.remove(); setGame(g); toast('Partita ripristinata'); }
+    const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const ov = loadOv('Carico la copia…');
+    try { const js = await f.text(), g = await openGame(js), sv = await putSave(js); if (sv) ui.hasSave = true; ov.remove(); setGame(g); toast(sv ? 'Partita ripristinata' : 'Copia caricata, ma non salvata su questo dispositivo', !sv); }
     catch (e) { ov.remove(); toast('File non valido o di una versione incompatibile', true); }
   });
   inp.click();

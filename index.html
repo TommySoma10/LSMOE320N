@@ -294,7 +294,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.42';
+M.VER='v3.43';
 /* ext 47: compensazione strutturale dei rendimenti medi per settore e regione (annua, in punti), misurata su 16 partite x 20 anni.
    Il ciclo di settore (M.sectTr) resta: alcuni settori possono battere gli altri per anni, ma nel lungo periodo non hanno più un vantaggio fisso. */
 M.SECA47 = [-.027, .006, .007, -.016, .031, .016, .026, .012, .021, .026, .025]; /* tec fin san ene cic dif ind mat uti imm tel */
@@ -3729,9 +3729,12 @@ M.Game.loadFinish = function (c) {
 };
 M.Game.load = function (json, onProgress) { const c = M.Game.loadBegin(json); for (let d = 0; d < c.o.day; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } return M.Game.loadFinish(c); };
 /* caricamento a blocchi: l'interfaccia resta viva e mostra avanzamento e tempo stimato */
-M.Game.loadAsync = async function (json, onProgress) {
-  const c = M.Game.loadBegin(json), N = c.o.day, t0 = Date.now(); let d = 0;
-  while (d < N) { const e = Math.min(N, d + 12); for (; d < e; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } if (onProgress) onProgress(d / N, Date.now() - t0); await new Promise(r => setTimeout(r, 0)); }
+/* opt.foto: fotografia del mercato da cui ripartire; opt.base(mondo, dati, giorno di partenza): chiamata quando il mercato è pronto e non contiene ancora le cose del giocatore */
+M.Game.loadAsync = async function (json, onProgress, opt) {
+  let c = M.Game.loadBegin(json), d = 0; const N = c.o.day, f = opt && opt.foto; if (f && M.fotoOk(f.m, c.o)) try { d = M.fotoApply(c.w, f); } catch (e) { c = M.Game.loadBegin(json); d = 0; }
+  const d0 = d, t0 = Date.now();
+  while (d < N) { const e = Math.min(N, d + 12); for (; d < e; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } if (onProgress) onProgress((d - d0) / (N - d0), Date.now() - t0); await new Promise(r => setTimeout(r, 0)); }
+  if (opt && opt.base) try { opt.base(c.w, c.o, d0); } catch (e) { }
   return M.Game.loadFinish(c);
 };
 
@@ -11508,6 +11511,48 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   };
   const ed = GP.entitiesDay; GP.entitiesDay = function () { ed.apply(this, arguments); if (this.w.day % 5 === 0 || !this.p.car || !this.p.car.on) this.carCheck(); };
 })();
+
+/* ================= FOTOGRAFIA DEL MERCATO (v3.43) =================
+   Riaprire una partita ricalcolava tutto il mercato dal primo giorno. Qui si copia lo stato del solo mercato (senza le cose del giocatore) a un certo giorno:
+   chi carica riparte da lì e ricalcola solo i giorni rimasti. Il risultato è identico; se la fotografia manca, è di un'altra partita, di un altro motore
+   o non corrisponde agli effetti sui prezzi salvati, non si usa e si ricalcola tutto come prima. */
+M.LH = 'c8401f212713'; /* impronta del motore, messa da build.py: con un motore diverso la fotografia non vale */
+(function () {
+  const PO = Object.prototype.toString, plain = new Set(['Object', 'Array', 'Map', 'Set']);
+  M.fotoKey = st => JSON.stringify([M.LH, st.seed, st.level, st.scen || '', st.ext, st.sz === undefined ? null : st.sz, st.mev === undefined ? 1 : st.mev]);
+  /* impronta degli effetti sui prezzi applicati fino al giorno d: distingue due partite nate uguali ma giocate in modo diverso */
+  M.fotoMods = (mods, d) => { let h = 2166136261, n = 0; for (const m of mods || []) if (m.d <= d) { const s = m.d + ',' + m.g + ',' + m.j + ',' + m.e + ',' + m.s; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); n++; } return n + ':' + (h >>> 0); };
+  /* copia pronta da salvare (riferimenti allo stato vivo: va clonata subito); null se c'è qualcosa che non si può copiare */
+  M.fotoMake = function (w, st, mods) {
+    const o = {}, R = [], seen = new Set(), q = []; for (const k of Object.keys(w)) if (k !== 'H') { o[k] = w[k]; q.push(w[k]); }
+    while (q.length) {
+      const x = q.pop(); if (typeof x === 'function') return null; if (x === null || typeof x !== 'object' || seen.has(x)) continue; seen.add(x); if (ArrayBuffer.isView(x)) continue;
+      const P = Object.getPrototypeOf(x); if (P === M.Rng.prototype) { R.push(x); continue; } if (P !== null && !(P.constructor && plain.has(P.constructor.name) && plain.has(PO.call(x).slice(8, -1)))) return null;
+      if (Array.isArray(x)) { x.forEach(y => { if (y !== null && typeof y === 'object' || typeof y === 'function') q.push(y); }); if (Object.keys(x).length === x.length) continue; }
+      if (x instanceof Map) for (const [a, b] of x) q.push(a, b); else if (x instanceof Set) for (const a of x) q.push(a);
+      for (const k in x) { const y = x[k]; if (y !== null && typeof y === 'object' || typeof y === 'function') q.push(y); }
+    }
+    /* storico: le righe che non cambiano mai (posti ancora vuoti) si riducono a un numero */
+    const L = M.L, H = w.H, n = H.length / L, c = new Float32Array(n), rows = []; for (let g = 0; g < n; g++) { const a = g * L, v = H[a]; let i = 1; while (i < L && Object.is(H[a + i], v)) i++; if (i < L) rows.push(g); else c[g] = v; }
+    const h = new Float32Array(rows.length * L); rows.forEach((g, i) => h.set(H.subarray(g * L, g * L + L), i * L));
+    return { m: { k: M.fotoKey(st), d: w.day, w: M.fotoMods(mods, w.day) }, o, R, c, rows: Int32Array.from(rows), h, ref: [M.refV, M.refV64] };
+  };
+  /* questa fotografia va bene per questo salvataggio? */
+  M.fotoOk = (m, o) => !!(m && o && m.d > 0 && m.d <= o.day && m.k === M.fotoKey(o.st) && m.w === M.fotoMods(o.p && o.p.wmods, m.d));
+  /* mette lo stato fotografato dentro un mondo appena creato con gli stessi dati di partenza; restituisce il giorno raggiunto */
+  M.fotoApply = function (w, f) {
+    const L = M.L; if (f.c.length * L !== w.H.length || f.h.length !== f.rows.length * L || f.o.day !== f.m.d) throw new Error('fotografia non valida');
+    for (const x of f.R) Object.setPrototypeOf(x, M.Rng.prototype); for (const k of Object.keys(w)) if (k !== 'H' && !(k in f.o)) delete w[k]; for (const k in f.o) w[k] = f.o[k];
+    for (let g = 0; g < f.c.length; g++) w.H.fill(f.c[g], g * L, g * L + L); f.rows.forEach((g, i) => w.H.set(f.h.subarray(i * L, i * L + L), g * L));
+    M.refV = f.ref[0]; M.refV64 = f.ref[1]; return w.day;
+  };
+  /* mercato puro di una partita al giorno richiesto, ripartendo dalla fotografia se c'è: serve a chi lavora in sottofondo */
+  M.fotoAdvance = function (o, f) {
+    let w = new M.Game(o.st, true).w; if (f && M.fotoOk(f.m, o)) try { M.fotoApply(w, f); } catch (e) { w = new M.Game(o.st, true).w; }
+    const mods = o.p.wmods || []; while (w.day < o.day) { w.step(); M.applyWmods(w, mods); } return M.fotoMake(w, o.st, mods);
+  };
+})();
+/*@@FINE-MOTORE@@*/
 /* ============ Mercato Vivo — interfaccia (parte A: base, mercato, scheda titolo) ============ */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12238,7 +12283,7 @@ function openExport() {
   sh.onAct = t => {
     const ta = $('#ex', sh.body);
     if (t.dataset.excopy !== undefined) { ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => toast('Copiato'), () => toast('Seleziona e copia il testo')); } catch (e) { toast('Seleziona e copia il testo'); } return true; }
-    if (t.dataset.eximp !== undefined) { try { const g = M.Game.load(ta.value); sh.close(); setGame(g); toast('Partita importata'); } catch (e) { $('#m', sh.body).innerHTML = '<div class="msg">Testo non valido</div>'; } return true; } return false;
+    if (t.dataset.eximp !== undefined) { const ov = loadOv('Carico la partita…'); openGame(ta.value).then(g => { ov.remove(); sh.close(); setGame(g); toast('Partita importata'); }, () => { ov.remove(); $('#m', sh.body).innerHTML = '<div class="msg">Testo non valido</div>'; }); return true; } return false;
   };
 }
 
@@ -14646,8 +14691,8 @@ async function exportSave() {
 function importSave() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain'; inp.style.display = 'none'; document.body.appendChild(inp);
   inp.addEventListener('change', async () => {
-    const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = '<div class="card" style="margin:20px"><b>Carico la copia…</b><div class="note" id="ld-n">Può richiedere qualche decina di secondi.</div><div style="height:6px;background:var(--line);border-radius:3px;margin-top:8px"><div id="ld-b" style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div></div>'; document.body.appendChild(ov);
-    try { const js = await f.text(); await new Promise(r => setTimeout(r, 40)); const g = await M.Game.loadAsync(js, ldProg); try { localStorage.setItem(KEY, js); ui.hasSave = true; } catch (e) { toast('Copia caricata, ma non salvata su questo dispositivo', true); } ov.remove(); setGame(g); toast('Partita ripristinata'); }
+    const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; const ov = loadOv('Carico la copia…');
+    try { const js = await f.text(), g = await openGame(js), sv = await putSave(js); if (sv) ui.hasSave = true; ov.remove(); setGame(g); toast(sv ? 'Partita ripristinata' : 'Copia caricata, ma non salvata su questo dispositivo', !sv); }
     catch (e) { ov.remove(); toast('File non valido o di una versione incompatibile', true); }
   });
   inp.click();
@@ -15190,22 +15235,22 @@ function seasonEnd() {
 let lastSave = 0;
 function saveLocal(force) {
   if (!G) return; const now = Date.now(); if (!force && now - lastSave < 8000) return; lastSave = now;
-  try { localStorage.setItem(KEY, G.serialize()); ui.hasSave = true; } catch (e) {
+  let js; try { js = G.serialize(); } catch (e) { return; }
+  const r = putSave(js); if (r === true) ui.hasSave = true; else r.then(ok => { if (ok) { ui.hasSave = true; return; } /* neanche la memoria grande è disponibile: si alleggerisce e si riprova */
     try { const A = G.p.adv; if (A) { if (A.msgs) A.msgs.length = Math.min(A.msgs.length, 60); for (const x of A.clients) { if (x.sn && x.sn.length > 30) x.sn = x.sn.slice(-30); } } localStorage.setItem(KEY, G.serialize()); ui.hasSave = true; }
-    catch (e2) { if (!ui.saveWarn) { ui.saveWarn = 1; toast('Spazio pieno: il salvataggio automatico non riesce. Esporta o libera spazio.', true); } } }
+    catch (e2) { if (!ui.saveWarn) { ui.saveWarn = 1; toast('Spazio pieno: il salvataggio automatico non riesce. Esporta o libera spazio.', true); } } });
+  fotoRun();
   if (ui.cloud && ui.uid && (force || now - (ui.lastCloud || 0) > 60000)) { ui.lastCloud = now; Promise.resolve().then(() => ui.cloud.doc('data/users/' + ui.uid + '/save').set({ json: G.serialize(), t: now, name: G.st.name, day: G.w.day })).catch(() => { }); }
   publishScore(false);
 }
 function ldProg(f, ms) { const b = document.getElementById('ld-b'), n = document.getElementById('ld-n'); if (b) b.style.width = Math.round(f * 100) + '%'; if (n) { const left = f > .03 ? Math.round(ms * (1 - f) / f / 1000) : null; n.textContent = Math.round(f * 100) + '%' + (left !== null ? ' · circa ' + left + ' s rimanenti' : ''); } }
 async function loadSaved() {
-  let js = null; try { js = localStorage.getItem(KEY); } catch (e) { }
-  if (!js) return false; const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = '<div class="card" style="margin:20px;min-width:240px"><b>Carico la partita…</b><div class="note" id="ld-n">Preparo il mercato</div><div style="height:6px;background:var(--line);border-radius:3px;margin-top:8px"><div id="ld-b" style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div></div>'; document.body.appendChild(ov);
-  await new Promise(r => setTimeout(r, 40));
-  try { const g = await M.Game.loadAsync(js, ldProg); ov.remove(); setGame(g); return true; } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); return false; }
+  if (!hasSaved()) return false; const ov = loadOv('Carico la partita…'); await new Promise(r => setTimeout(r, 40));
+  try { const js = await getSave(); if (!js) { ov.remove(); return false; } const g = await openGame(js); ov.remove(); setGame(g); return true; } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); return false; }
 }
 async function loadCloud() {
   if (!ui.cloud || !ui.uid) return;
-  try { const s = await ui.cloud.doc('data/users/' + ui.uid + '/save').get(); if (!s.exists) { toast('Nessun salvataggio nel cloud', true); return; } const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = '<div class="card" style="margin:20px"><b>Carico dal cloud…</b></div>'; document.body.appendChild(ov); await new Promise(r => setTimeout(r, 40)); try { const g = M.Game.load(s.data().json); ov.remove(); setGame(g); toast('Partita caricata'); } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); } } catch (e) { toast('Cloud non disponibile', true); }
+  try { const s = await ui.cloud.doc('data/users/' + ui.uid + '/save').get(); if (!s.exists) { toast('Nessun salvataggio nel cloud', true); return; } const ov = loadOv('Carico dal cloud…'); try { const g = await openGame(s.data().json); ov.remove(); setGame(g); toast('Partita caricata'); } catch (e) { ov.remove(); toast('Salvataggio non leggibile', true); } } catch (e) { toast('Cloud non disponibile', true); }
 }
 async function initCloud() {
   try { if (typeof claude === 'undefined') return; const db = await claude.use('db'); const user = await claude.use('user'); if (db && user) { const id = await user.id(); if (id) { ui.cloud = db; ui.uid = id; profCloud(); if (G) refresh(true); } } } catch (e) { }
@@ -15289,8 +15334,8 @@ setInterval(() => {
 }, 100);
 /* ---------- avvio ---------- */
 async function boot() {
-  buildApp(); applyTheme(); initCloud(); try { ui.hasSave = !!localStorage.getItem(KEY); } catch (e) { ui.hasSave = false; }
-  if (ui.hasSave && await loadSaved()) return; newGameScreen(true);
+  buildApp(); applyTheme(); initCloud(); ui.hasSave = hasSaved();
+  await new Promise(r => setTimeout(r, 0)); if (ui.hasSave && await loadSaved()) return; newGameScreen(true);
 }
 boot();
 
@@ -16064,6 +16109,76 @@ document.addEventListener('click', e => {
 function rvGrpHtml() {
   if (!G.rvOn) return ''; const L = grpList().filter(c => G.rvOn(c) && c.rv && c.m).map(c => ({ c, k: (c.m.rvd || 1) - 1, w: c.rv.filter(R => R.w > 0).length })).sort((a, b) => a.k - b.k); if (!L.length) return '';
   return `<h3>Concorrenza</h3><div class="card list" style="padding:2px 12px">${L.slice(0, 6).map(x => `<button class="li" data-rvopen="${x.c.id}"><div class="sp"><b>${esc(x.c.name)}</b><div class="note" style="margin:0">quota ${F.pc(coQuota(x.c, x.c.m), 0)}${x.w ? ' · <span class="dn">guerra sui prezzi</span>' : ''}</div></div><b class="num ${x.k < -.02 ? 'dn' : x.k > .02 ? 'up' : 'mut'}">${F.pct(x.k, 0)}</b></button>`).join('')}</div><div class="note">Clienti in più o in meno rispetto a una zona normale.</div>`;
+}
+
+/* ================= RIAPERTURA VELOCE E SALVATAGGI GRANDI (v3.43) =================
+   La fotografia del mercato (src/49_zzz) sta nella memoria grande del dispositivo (IndexedDB). La scrive chi carica la partita e, mentre si gioca,
+   un lavoratore in sottofondo ogni 126 giorni di gioco. Se qualcosa non è disponibile si torna al comportamento di prima.
+   Nella stessa memoria finisce il salvataggio quando è troppo grande per quella normale del browser (circa 5 milioni di caratteri). */
+const BIGK = 'mv_save_big', FRUN = 'mv_foto_run', FT = { db: null, d: 0, k: '', w: null, off: 0, seq: 0, every: 126 };
+function bigDb() {
+  if (FT.db) return Promise.resolve(FT.db); if (FT.op) return FT.op;
+  return FT.op = new Promise(ok => {
+    let end = 0; const fin = d => { if (end) { if (d) d.close(); return; } end = 1; FT.op = null; FT.db = d; if (d) { d.onversionchange = () => { d.close(); FT.db = null; }; d.onclose = () => { FT.db = null; }; } ok(d); };
+    setTimeout(() => fin(null), 5000); try { const r = indexedDB.open('mercatovivo', 1); r.onupgradeneeded = () => { r.result.createObjectStore('x'); }; r.onsuccess = () => fin(r.result); r.onerror = r.onblocked = () => fin(null); } catch (e) { fin(null); }
+  });
+}
+async function bigGet(k) { const d = await bigDb(); if (!d) return null; return new Promise(ok => { const t = setTimeout(() => ok(null), 15000), fin = v => { clearTimeout(t); ok(v); }; try { const r = d.transaction('x').objectStore('x').get(k); r.onsuccess = () => fin(r.result === undefined ? null : r.result); r.onerror = () => fin(null); } catch (e) { fin(null); } }); }
+/* la copia dei dati avviene subito, prima che la funzione ritorni: serve a chi fotografa uno stato che sta per cambiare. La memoria deve essere già aperta */
+function bigPut(o) { const d = FT.db; if (!d) return Promise.resolve(false); return new Promise(ok => { try { const t = d.transaction('x', 'readwrite'), s = t.objectStore('x'); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); for (const k in o) s.put(o[k], k); } catch (e) { ok(false); } }); }
+
+/* ---------- salvataggio ---------- */
+/* chiamata all'avvio, prima che questo modulo sia pronto: niente costanti dichiarate qui */
+function hasSaved() { try { return !!(localStorage.getItem('mv_save_big') || localStorage.getItem(KEY)); } catch (e) { return false; } }
+/* mette via il testo della partita: prima la memoria normale, poi quella grande. Restituisce true, oppure una promessa */
+function putSave(js) {
+  const n = ++FT.seq; try { localStorage.setItem(KEY, js); localStorage.removeItem(BIGK); return true; } catch (e) { }
+  return bigDb().then(() => bigPut({ save: { t: Date.now(), js } })).then(ok => {
+    if (!ok) return false; if (n !== FT.seq) return true; /* intanto è arrivato un salvataggio più recente */
+    try { localStorage.setItem(BIGK, String(Date.now())); } catch (e) { try { localStorage.removeItem(KEY); localStorage.setItem(BIGK, String(Date.now())); } catch (x) { return false; } } return true;
+  });
+}
+async function getSave() {
+  let big = null, js = null; try { big = localStorage.getItem(BIGK); } catch (e) { } if (big) { const s = await bigGet('save'); if (s && s.js) return s.js; }
+  try { js = localStorage.getItem(KEY); } catch (e) { } if (js && big) toast('Ho recuperato una copia precedente della partita', true); return js;
+}
+
+/* ---------- apertura ---------- */
+function loadOv(t) {
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.style.alignItems = 'center'; ov.innerHTML = `<div class="card" style="margin:20px;min-width:240px"><b>${t}</b><div class="note" id="ld-n">Preparo il mercato</div><div style="height:6px;background:var(--line);border-radius:3px;margin-top:8px"><div id="ld-b" style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div><div class="note" id="ld-w"></div></div>`;
+  document.body.appendChild(ov); return ov;
+}
+/* carica una partita ripartendo, se si può, dalla fotografia; alla fine ne lascia una nuova */
+async function openGame(js) {
+  let foto = null; await new Promise(r => setTimeout(r, 40)); try { const m = await bigGet('fotom'); if (m) { const o = JSON.parse(js); if (M.fotoOk(m, o)) foto = await bigGet('foto'); } } catch (e) { }
+  const t0 = Date.now(), slow = (f, ms) => { ldProg(f, ms); const w = document.getElementById('ld-w'); if (w && !w.textContent && !foto && ms > 2500 && f < .6) w.textContent = 'Ricostruisco il mercato dal primo giorno: succede solo la prima volta e dopo un aggiornamento.'; };
+  const g = await M.Game.loadAsync(js, slow, { foto, base: (w, o, d0) => { FT.k = M.fotoKey(o.st); FT.d = d0; if (o.day - d0 >= 21) fotoPut(M.fotoMake(w, o.st, o.p.wmods)); } });
+  ui.ldMs = Date.now() - t0; ui.ldFoto = foto ? foto.m.d : 0; return g;
+}
+function fotoPut(f) { if (!f || FT.off || !FT.db) return; const d = f.m.d, k = f.m.k; bigPut({ fotom: f.m, foto: f }).then(ok => { if (ok) { if (FT.k === k) FT.d = Math.max(FT.d, d); } else FT.off = 1; }); }
+
+/* ---------- fotografia in sottofondo ---------- */
+function fotoSrc() { const e = document.getElementById('mvsrc'), s = e && e.textContent, i = s ? s.indexOf('/*@@FINE-MOTORE@@*/') : -1; return i > 0 ? s.slice(0, i) : null; }
+const FOTO_JOB = `
+self.onmessage=async e=>{let d=null;try{
+d=await new Promise((ok,ko)=>{const r=indexedDB.open('mercatovivo',1);r.onupgradeneeded=()=>{r.result.createObjectStore('x');};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});
+const get=k=>new Promise((ok,ko)=>{const r=d.transaction('x').objectStore('x').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});
+const o=e.data,m=await get('fotom'),f=m&&M.fotoOk(m,o)?await get('foto'):null,z=M.fotoAdvance(o,f);if(!z)throw new Error('non copiabile');
+await new Promise((ok,ko)=>{const t=d.transaction('x','readwrite'),s=t.objectStore('x');t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error);s.put(z.m,'fotom');s.put(z,'foto');});
+d.close();self.postMessage({d:z.m.d,from:f?f.m.d:0});}catch(x){try{d&&d.close();}catch(y){}self.postMessage({err:String(x&&x.message||x)});}};`;
+/* parte solo se mancano almeno 126 giorni all'ultima fotografia; se per tre volte di fila non arriva in fondo (memoria del dispositivo scarsa) si ferma per una settimana */
+function fotoRun() {
+  if (!G || FT.w || FT.off || document.hidden || typeof Worker === 'undefined' || typeof indexedDB === 'undefined') return false;
+  const k = M.fotoKey(G.st); if (FT.k !== k || FT.d > G.w.day) { FT.k = k; FT.d = 0; } if (G.w.day - FT.d < FT.every) return false;
+  let c = { n: 0, t: 0 }; try { c = JSON.parse(localStorage.getItem(FRUN)) || c; } catch (e) { } if (c.n >= 3 && Date.now() - c.t < 6048e5) return false;
+  const src = fotoSrc(); if (!src) { FT.off = 1; return false; }
+  const day = G.w.day, end = x => { clearTimeout(tm); try { w.terminate(); } catch (e) { } FT.w = null; if (x && x.d) { if (FT.k === k) FT.d = x.d; FT.from = x.from; try { localStorage.removeItem(FRUN); } catch (e) { } } else { FT.off = 1; FT.err = x && x.err || 'fermo'; } };
+  let w, tm; try {
+    const u = URL.createObjectURL(new Blob(['self.window=self;self.document={querySelector(){return null},getElementById(){return null},addEventListener(){}};self.localStorage={getItem(){return null},setItem(){},removeItem(){}};\n', src, FOTO_JOB], { type: 'text/javascript' }));
+    w = new Worker(u); FT.w = w; URL.revokeObjectURL(u); w.onmessage = e => end(e.data); w.onerror = e => { end({ err: e.message || 'errore' }); if (e.preventDefault) e.preventDefault(); }; tm = setTimeout(() => end(null), 18e4);
+    try { localStorage.setItem(FRUN, JSON.stringify({ n: c.n + 1, t: Date.now() })); } catch (e) { }
+    w.postMessage({ st: G.st, day, p: { wmods: G.p.wmods || [] } });
+  } catch (e) { FT.w = null; FT.off = 1; FT.err = String(e && e.message || e); return false; } return true;
 }
 </script><script>requestAnimationFrame(function(){setTimeout(function(){var s=document.createElement('script');s.textContent=document.getElementById('mvsrc').textContent;document.body.appendChild(s)},40)})</script>
 </body></html>

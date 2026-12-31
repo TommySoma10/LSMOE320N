@@ -41,9 +41,12 @@ M.Game.loadFinish = function (c) {
 };
 M.Game.load = function (json, onProgress) { const c = M.Game.loadBegin(json); for (let d = 0; d < c.o.day; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } return M.Game.loadFinish(c); };
 /* caricamento a blocchi: l'interfaccia resta viva e mostra avanzamento e tempo stimato */
-M.Game.loadAsync = async function (json, onProgress) {
-  const c = M.Game.loadBegin(json), N = c.o.day, t0 = Date.now(); let d = 0;
-  while (d < N) { const e = Math.min(N, d + 12); for (; d < e; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } if (onProgress) onProgress(d / N, Date.now() - t0); await new Promise(r => setTimeout(r, 0)); }
+/* opt.foto: fotografia del mercato da cui ripartire; opt.base(mondo, dati, giorno di partenza): chiamata quando il mercato è pronto e non contiene ancora le cose del giocatore */
+M.Game.loadAsync = async function (json, onProgress, opt) {
+  let c = M.Game.loadBegin(json), d = 0; const N = c.o.day, f = opt && opt.foto; if (f && M.fotoOk(f.m, c.o)) try { d = M.fotoApply(c.w, f); } catch (e) { c = M.Game.loadBegin(json); d = 0; }
+  const d0 = d, t0 = Date.now();
+  while (d < N) { const e = Math.min(N, d + 12); for (; d < e; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } if (onProgress) onProgress((d - d0) / (N - d0), Date.now() - t0); await new Promise(r => setTimeout(r, 0)); }
+  if (opt && opt.base) try { opt.base(c.w, c.o, d0); } catch (e) { }
   return M.Game.loadFinish(c);
 };
 

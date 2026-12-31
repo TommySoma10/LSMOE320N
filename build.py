@@ -11,6 +11,7 @@ files=sorted(glob.glob(os.path.join(R,'src','*.js')))
 js=''.join(open(f,encoding='utf8').read() for f in files)
 ui_i=next(i for i,f in enumerate(files) if UI_MARK in os.path.basename(f))
 logic=''.join(open(f,encoding='utf8').read() for f in files[:ui_i])
+assert logic.count('@LH@')==1; LH=hashlib.md5(logic.encode('utf8')).hexdigest()[:12]; logic=logic.replace('@LH@',LH); js=js.replace('@LH@',LH) # impronta del motore
 head=open(R+'/assets/template_head.html',encoding='utf8').read(); tail=open(R+'/assets/template_tail.html',encoding='utf8').read()
 pwa=head+js+tail
 single=pwa

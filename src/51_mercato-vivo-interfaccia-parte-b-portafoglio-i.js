@@ -427,7 +427,7 @@ function openExport() {
   sh.onAct = t => {
     const ta = $('#ex', sh.body);
     if (t.dataset.excopy !== undefined) { ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => toast('Copiato'), () => toast('Seleziona e copia il testo')); } catch (e) { toast('Seleziona e copia il testo'); } return true; }
-    if (t.dataset.eximp !== undefined) { try { const g = M.Game.load(ta.value); sh.close(); setGame(g); toast('Partita importata'); } catch (e) { $('#m', sh.body).innerHTML = '<div class="msg">Testo non valido</div>'; } return true; } return false;
+    if (t.dataset.eximp !== undefined) { const ov = loadOv('Carico la partita…'); openGame(ta.value).then(g => { ov.remove(); sh.close(); setGame(g); toast('Partita importata'); }, () => { ov.remove(); $('#m', sh.body).innerHTML = '<div class="msg">Testo non valido</div>'; }); return true; } return false;
   };
 }
 
